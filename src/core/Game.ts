@@ -78,7 +78,8 @@ export class Game {
   constructor(readonly canvas: HTMLCanvasElement) {
     this.params = new URLSearchParams(window.location.search);
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, Config.render.maxPixelRatio));
+    const touchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDevice ? 1.5 : Config.render.maxPixelRatio));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = Config.render.toneMappingExposure;
