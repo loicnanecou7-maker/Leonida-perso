@@ -81,3 +81,31 @@
 .title-footer .menu-key {
   margin-right: 5px;
 }
+
+
+@media (max-width: 900px), (max-height: 600px) {
+  .title { padding-left: 6vw; }
+  .title-logo {
+    font-size: clamp(74px, 17vw, 130px);
+    letter-spacing: clamp(2px, 0.9vw, 8px);
+  }
+  .title-sub {
+    font-size: clamp(12px, 2.4vw, 18px);
+    letter-spacing: clamp(2px, 0.6vw, 5px);
+  }
+  .title-buttons {
+    width: min(270px, 48vw);
+    margin-top: clamp(18px, 4vh, 34px);
+  }
+  .title-buttons .menu-button {
+    font-size: clamp(18px, 3vw, 24px);
+    padding: 10px 16px;
+  }
+  .title-footer {
+    left: 5vw;
+    right: 5vw;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    font-size: 9px;
+    letter-spacing: .5px;
+  }
+}
