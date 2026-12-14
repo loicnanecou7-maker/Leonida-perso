@@ -12,13 +12,17 @@ describe('vehicle wheel detail', () => {
     expect(CAR_PART_INSTANCES.rim).toBe(4);
     expect(CAR_PART_INSTANCES.hub).toBe(4);
     expect(CAR_PART_INSTANCES.spokes).toBe(4);
+    expect(CAR_PART_INSTANCES.brakeDisc).toBe(4);
+    expect(CAR_PART_INSTANCES.brakeCaliper).toBe(4);
     for (const id of VEHICLE_IDS) {
       const layout = carLayout(id);
       expect(layout.parts.filter((part) => part.kind === 'wheel')).toHaveLength(4);
       expect(layout.parts.filter((part) => part.kind === 'rim')).toHaveLength(4);
       expect(layout.parts.filter((part) => part.kind === 'hub')).toHaveLength(4);
       expect(layout.parts.filter((part) => part.kind === 'spokes')).toHaveLength(4);
-      for (const kind of ['rim', 'hub', 'spokes'] as const) {
+      expect(layout.parts.filter((part) => part.kind === 'brakeDisc')).toHaveLength(4);
+      expect(layout.parts.filter((part) => part.kind === 'brakeCaliper')).toHaveLength(4);
+      for (const kind of ['rim', 'hub', 'spokes', 'brakeDisc', 'brakeCaliper'] as const) {
         const geometry = carPartGeometries(id)[kind];
         expect(geometry.getAttribute('position').count).toBeGreaterThan(0);
         expect(geometry.index?.count).toBeGreaterThan(0);
