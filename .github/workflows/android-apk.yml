@@ -1,0 +1,71 @@
+name: Build LEONIDA Android APK
+
+on:
+  push:
+    branches: [mobile-touch-controls]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mobile version
+        uses: actions/checkout@v4
+        with:
+          ref: mobile-touch-controls
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install web dependencies and build game
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Configure Capacitor
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.loicnanecou7.leonida",
+            "appName": "LEONIDA",
+            "webDir": "dist",
+            "bundledWebRuntime": false
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build installable debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../LEONIDA-mobile.apk
+
+      - name: Publish APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mobile-apk
+          name: LEONIDA Android APK
+          body: |
+            APK Android de LEONIDA avec commandes tactiles.
+            Version de test personnelle. Autoriser l'installation de cette application depuis le navigateur si Android le demande.
+          files: LEONIDA-mobile.apk
+          overwrite_files: true
+          make_latest: true
