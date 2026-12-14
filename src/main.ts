@@ -9,15 +9,18 @@ async function boot(): Promise<void> {
   if (!canvas) throw new Error('missing #game canvas');
   const game = new Game(canvas);
   (window as unknown as { __game: Game }).__game = game;
-  // Mount touch controls before the async world boot so mobile input is ready as soon as the game is.
+  await game.start();
+
+  // Mount after every gameplay/UI system has finished booting. Some systems rebuild
+  // their page shell during init; mounting before start allowed that rebuild to
+  // detach the overlay before the first playable frame.
   const touchControls = new TouchControls(game);
   (window as unknown as { __TOUCH_CONTROLS__?: TouchControls }).__TOUCH_CONTROLS__ = touchControls;
-  console.info('[mobile] touch controls mounted', Boolean(document.querySelector('.mobile-controls')), {
+  console.info('[mobile] touch controls mounted after game boot', Boolean(document.querySelector('.mobile-controls')), {
     maxTouchPoints: navigator.maxTouchPoints,
     width: window.innerWidth,
     userAgent: navigator.userAgent,
   });
-  await game.start();
 }
 
 boot().catch((err) => {
