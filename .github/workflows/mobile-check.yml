@@ -107,17 +107,17 @@ jobs:
             docs/screenshots/*.log
           if-no-files-found: warn
           retention-days: 14
-      - name: Commit imported CC0 vehicle and Miami architecture assets after all checks pass
-        if: hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') != '' || hashFiles('public/assets/buildings/miami-street-kit.glb') != ''
+      - name: Commit newly imported CC0 vehicle and Miami architecture assets after all checks pass
+        if: always() && (hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != '' || hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') != '' || hashFiles('public/assets/buildings/miami-street-kit.glb') != '')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin leonida-offline-open-world
-          if git cat-file -e origin/leonida-offline-open-world:public/assets/vehicles/spectral-gt-rs-mobile.glb 2>/dev/null; then
-            echo "Mobile-optimized CC0 vehicle asset already exists on the branch."
-          elif [ -n "$(git status --porcelain -- public/assets/vehicles/ public/assets/buildings/)" ]; then
-            git add public/assets/vehicles/ public/assets/buildings/
-            git commit -m "Import CC0 sports car and Miami architectural models"
-            git rebase origin/leonida-offline-open-world
-            git push origin HEAD:leonida-offline-open-world
+          git add public/assets/vehicles/ public/assets/buildings/
+          if git diff --cached --quiet; then
+            echo "No new imported assets to commit."
+            exit 0
           fi
+          git commit -m "Import validated CC0 vehicle and Miami architecture assets"
+          git fetch origin leonida-offline-open-world
+          git rebase origin/leonida-offline-open-world
+          git push origin HEAD:leonida-offline-open-world
