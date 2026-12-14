@@ -1,10 +1,10 @@
-import { Vector3 } from 'three';
+import { Box3, Group, Object3D, Vector3 } from 'three';
 import { Config } from '../../core/Config';
 import type { Random } from '../../core/Random';
 import type { DistrictDef } from '../../data/districts';
 import { addBuilding, type BuildContext, type BuildingRecord, type Facing, type Lot } from '../../gfx/BuildingBuilder';
 import type { CityMaterials } from '../../gfx/Materials';
-import type { Physics } from '../../physics/Physics';
+import { Groups, type Physics } from '../../physics/Physics';
 import type { Districts } from '../Districts';
 import type { Landmarks } from '../Landmarks';
 import type { Props } from '../Props';
@@ -37,6 +37,8 @@ export interface BlocksOptions {
   rng: Random;
   props: Props;
   materials: CityMaterials;
+  parent: Group;
+  architecturalModels?: Object3D[];
 }
 
 /** Blocks that must not receive regular buildings (special areas fill them). */
@@ -142,6 +144,32 @@ export function fillBlocks(opts: BlocksOptions): { buildings: number; records: B
     if (overlapsLandmark(lot.x0, lot.z0, lot.x1, lot.z1)) return;
     if (rng.chance(lot.district.emptyLotChance)) {
       emptyLot(lot);
+      return;
+    }
+    if (opts.architecturalModels?.length && (lot.district.style === 'artDeco' || lot.district.style === 'mixedUse') && rng.chance(lot.district.style === 'artDeco' ? 0.78 : 0.42)) {
+      const model = opts.architecturalModels[rng.int(0, opts.architecturalModels.length - 1)].clone(true);
+      model.name = `miami-architectural-${model.name || 'building'}`;
+      const bounds = new Box3().setFromObject(model);
+      const size = bounds.getSize(new Vector3());
+      const center = bounds.getCenter(new Vector3());
+      const fit = Math.min((lot.x1 - lot.x0) / Math.max(0.01, size.x), (lot.z1 - lot.z0) / Math.max(0.01, size.z));
+      const scale = Math.min(1.12, fit * 0.94);
+      model.scale.setScalar(scale);
+      const facingRotation: Record<Facing, number> = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 };
+      model.rotation.y = facingRotation[lot.facing];
+      model.position.set((lot.x0 + lot.x1) / 2 - center.x * scale, LOT_Y - bounds.min.y * scale, (lot.z0 + lot.z1) / 2 - center.z * scale);
+      model.updateMatrixWorld(true);
+      opts.parent.add(model);
+      const rotatedW = Math.abs(size.x * Math.cos(model.rotation.y)) + Math.abs(size.z * Math.sin(model.rotation.y));
+      const rotatedD = Math.abs(size.z * Math.cos(model.rotation.y)) + Math.abs(size.x * Math.sin(model.rotation.y));
+      const worldBounds = new Box3().setFromObject(model);
+      const worldSize = worldBounds.getSize(new Vector3());
+      physics.addStaticCuboid(
+        { x: (lot.x0 + lot.x1) / 2, y: LOT_Y + worldSize.y / 2, z: (lot.z0 + lot.z1) / 2 },
+        { x: Math.min(lot.x1 - lot.x0, rotatedW * scale) / 2, y: worldSize.y / 2, z: Math.min(lot.z1 - lot.z0, rotatedD * scale) / 2 },
+        { entity: entities.building, groups: Groups.STATIC | Groups.BULLET_BLOCKER },
+      );
+      records.push({ x: (lot.x0 + lot.x1) / 2, z: (lot.z0 + lot.z1) / 2, w: rotatedW * scale, d: rotatedD * scale, h: worldSize.y, style: lot.district.style, facing: lot.facing });
       return;
     }
     const rec = addBuilding(ctx, lot, lot.district.style, rng);
