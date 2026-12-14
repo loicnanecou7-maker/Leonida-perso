@@ -38,8 +38,9 @@ const TAXI_SIGN = new Color(1.0, 0.82, 0.25);
 const TAXI_SIGN_DAY = new Color(0.75, 0.62, 0.2);
 
 /**
- * One InstancedMesh per car part for every vehicle in the world (11 draw calls).
- * Each vehicle owns one slot; parts of kind K use instances slot·n(K) .. slot·n(K)+n(K)-1.
+ * Instanced meshes batch each mechanical detail across every vehicle; body and glass
+ * retain archetype-specific shell meshes. Each vehicle owns one slot; part K uses
+ * instances slot·n(K) .. slot·n(K)+n(K)-1.
  */
 export class VehicleRenderer {
   private readonly meshes = new Map<CarPartKind, InstancedMesh>();
