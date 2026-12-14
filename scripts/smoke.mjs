@@ -152,9 +152,9 @@ async function main() {
         try { return window.__game?.debug?.run('vehicles.detailedSportsActive') === true; } catch { return false; }
       }, null, { timeout: 30000 });
       line('[smoke] detailed player sports car renderer active');
-      await page.waitForFunction(() => {
-        try { return window.__game?.debug?.run('vehicles.detailedSportsWheelCount') >= 4; } catch { return false; }
-      }, null, { timeout: 15000 });
+      const wheelCount = await page.evaluate(() => window.__game.debug.run('vehicles.detailedSportsWheelCount'));
+      line(`[smoke] detailed sports wheel nodes: ${wheelCount}`);
+      if (wheelCount < 4) throw new Error(`Detailed sports car has only ${wheelCount} animated wheel nodes; expected at least 4`);
       line('[smoke] four or more animated wheel nodes detected');
     }
     if (mobile) {
