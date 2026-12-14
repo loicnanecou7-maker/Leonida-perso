@@ -88,6 +88,8 @@ export interface CarPart {
   role: CarColorRole;
   /** Wheel slot: 0 FL, 1 FR, 2 RL, 3 RR; -1 for non-wheels. */
   wheel: number;
+  /** Brake calipers steer with the wheel but do not spin with the tyre. */
+  spin: boolean;
 }
 
 export interface CarLayout {
@@ -111,8 +113,8 @@ export function carLayout(id: VehicleArchetypeId): CarLayout {
   return layout;
 }
 
-function part(kind: CarPartKind, index: number, role: CarColorRole, x: number, y: number, z: number, sx: number, sy: number, sz: number, rotX = 0, wheel = -1): CarPart {
-  return { kind, index, offset: new Vector3(x, y, z), size: new Vector3(sx, sy, sz), rotX, role, wheel };
+function part(kind: CarPartKind, index: number, role: CarColorRole, x: number, y: number, z: number, sx: number, sy: number, sz: number, rotX = 0, wheel = -1, spin = true): CarPart {
+  return { kind, index, offset: new Vector3(x, y, z), size: new Vector3(sx, sy, sz), rotX, role, wheel, spin };
 }
 
 function buildLayout(a: VehicleArchetype): CarLayout {
@@ -145,7 +147,7 @@ function buildLayout(a: VehicleArchetype): CarLayout {
     parts.push(part('spokes', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.035, wr * 2, wr * 2, 0, i));
     // Ventilated brake rotor and caliper remain visible through the alloy spokes.
     parts.push(part('brakeDisc', i, 'rim', x + side * d.wheelWidth * 0.14, wr, z, 0.028, wr * 1.42, wr * 1.42, 0, i));
-    parts.push(part('brakeCaliper', i, 'dark', x + side * d.wheelWidth * 0.22, wr + wr * 0.16, z + wr * 0.2, 0.09, wr * 0.58, wr * 0.38, 0, i));
+    parts.push(part('brakeCaliper', i, 'dark', x + side * d.wheelWidth * 0.22, wr + wr * 0.16, z + wr * 0.2, 0.09, wr * 0.58, wr * 0.38, 0, i, false));
     parts.push(part('hub', i, 'hub', x + side * d.wheelWidth * 0.47, wr, z, 0.035, wr * 0.56, wr * 0.56, 0, i));
   });
 
