@@ -394,8 +394,22 @@ export class Game {
   }
 
   private onResize(): void {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    // Android can report a different DPR after rotating the phone or changing
+    // browser chrome/viewport scale. Rebase the adaptive scale on the new DPR
+    // instead of keeping a stale backing-buffer resolution.
+    if (this.touchDevice) {
+      const deviceRatio = window.devicePixelRatio || 1;
+      const nextRatio = Math.min(deviceRatio, 1.35);
+      if (Math.abs(nextRatio - this.currentPixelRatio) >= 0.04) {
+        this.currentPixelRatio = nextRatio;
+        this.renderer.setPixelRatio(nextRatio);
+        this.lowFpsSamples = 0;
+        this.highFpsSamples = 0;
+        this.qualitySampleSeconds = 0;
+      }
+    }
     this.renderer.setSize(w, h, false);
     this.viewCamera.aspect = w / h;
     this.viewCamera.updateProjectionMatrix();
