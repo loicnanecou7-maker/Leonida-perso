@@ -1,4 +1,5 @@
-import { Color, Vector3 } from 'three';
+import { Color, Group, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { V3 } from '../../core/entities';
 import type { Game } from '../../core/Game';
 import { PRIORITY, type GameSystem, type SystemModule } from '../../core/System';
@@ -24,10 +25,25 @@ export class WorldSystem implements GameSystem {
 
   constructor(private readonly game: Game) {}
 
-  init(): void {
+  async init(): Promise<void> {
     const t0 = performance.now();
     this.dayNight = new DayNight(this.game);
-    this.city = generateCity(this.game, this.districts, this.landmarks);
+    const architecturalModels: Group[] = [];
+    try {
+      const gltf = await new GLTFLoader().loadAsync('/assets/buildings/miami-street-kit.glb');
+      const names = /^(deco_hotel_3f|deco_apartments_4f|corner_bodega_2f|cafe_cuban_2f|modern_condo_8f)$/i;
+      gltf.scene.traverse((node) => {
+        if (names.test(node.name) && node.children.length > 0) architecturalModels.push(node.clone(true) as Group);
+      });
+      if (architecturalModels.length === 0) {
+        console.warn('[world] Miami Street Kit loaded but named building roots were not found; using procedural fallback');
+      } else {
+        console.info(`[world] loaded ${architecturalModels.length} authored Miami architectural models`);
+      }
+    } catch (error) {
+      console.warn('[world] authored Miami models unavailable; using procedural fallback', error);
+    }
+    this.city = generateCity(this.game, this.districts, this.landmarks, architecturalModels);
     const ms = performance.now() - t0;
     const s = this.city.stats;
     console.info(
