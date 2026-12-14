@@ -1,4 +1,5 @@
-import { Color, DynamicDrawUsage, InstancedMesh, Matrix4, Quaternion, Vector3, type Group } from 'three';
+import { AnimationMixer, Box3, Color, DynamicDrawUsage, Group, InstancedMesh, LoopOnce, Matrix4, Quaternion, Vector3, type AnimationClip, type Object3D } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Vehicle } from '../../entities/Vehicle';
 import {
   CAR_PART_INSTANCES,
@@ -15,6 +16,7 @@ import {
 import { VEHICLE_IDS } from '../../data/vehicles';
 import { VehicleConfig } from './config';
 import { damageTier } from './VehicleFx';
+import { createSportsCarVisual, type SportsCarVisual } from '../../gfx/SportsCarAsset';
 
 const ZERO_MATRIX = new Matrix4().makeScale(0, 0, 0);
 const GLASS = new Color(0x1c2733);
@@ -37,6 +39,19 @@ const BAR_BLUE = new Color(0.2, 0.35, 1.0);
 const TAXI_SIGN = new Color(1.0, 0.82, 0.25);
 const TAXI_SIGN_DAY = new Color(0.75, 0.62, 0.2);
 
+interface SportsCarAsset {
+  scene: Group;
+  animations: AnimationClip[];
+}
+
+interface SportsCarInstance {
+  vehicleId: number;
+  slot: number;
+  visual: SportsCarVisual;
+  mixer: AnimationMixer;
+  lastTime: number;
+}
+
 /**
  * Instanced meshes batch each mechanical detail across every vehicle; body and glass
  * retain archetype-specific shell meshes. Each vehicle owns one slot; part K uses
@@ -57,8 +72,10 @@ export class VehicleRenderer {
   private readonly base = new Color();
   /** Slots whose matrices are currently non-zero (so hiding writes once). */
   private readonly shown: boolean[];
+  private sportsAsset: SportsCarAsset | null = null;
+  private sportsInstance: SportsCarInstance | null = null;
 
-  constructor(parent: Group, readonly capacity: number) {
+  constructor(private readonly parent: Group, readonly capacity: number) {
     this.materials = createCarMaterials();
     const geometries = carPartGeometries('sedan');
     for (const id of VEHICLE_IDS) {
@@ -96,6 +113,22 @@ export class VehicleRenderer {
     for (let i = capacity - 1; i >= 0; i--) this.freeSlots.push(i);
   }
 
+  /** Loads the bundled CC0 sports car; procedural vehicles remain the safe fallback. */
+  async loadSportsAsset(url: string): Promise<boolean> {
+    const runtime = window as Window & { __SPORTS_CAR_ASSET_READY__?: boolean };
+    runtime.__SPORTS_CAR_ASSET_READY__ = false;
+    try {
+      const gltf = await new GLTFLoader().loadAsync(url);
+      this.sportsAsset = { scene: gltf.scene, animations: gltf.animations };
+      runtime.__SPORTS_CAR_ASSET_READY__ = true;
+      console.info('[vehicles] detailed CC0 sports car loaded', { animations: gltf.animations.length });
+      return true;
+    } catch (error) {
+      console.warn('[vehicles] detailed sports car unavailable; using procedural fallback', error);
+      return false;
+    }
+  }
+
   get freeCount(): number {
     return this.freeSlots.length;
   }
@@ -106,11 +139,13 @@ export class VehicleRenderer {
 
   free(slot: number): void {
     if (slot < 0) return;
+    if (this.sportsInstance?.slot === slot) this.releaseSportsInstance();
     this.hide(slot);
     this.freeSlots.push(slot);
   }
 
   hide(slot: number): void {
+    if (this.sportsInstance?.slot === slot) this.sportsInstance.visual.root.visible = false;
     if (!this.shown[slot]) return;
     this.shown[slot] = false;
     for (const mesh of this.shellMeshes.values()) mesh.setMatrixAt(slot, ZERO_MATRIX);
@@ -126,6 +161,12 @@ export class VehicleRenderer {
   write(v: Vehicle, night01: number, timeSec: number): void {
     const slot = v.slot;
     if (slot < 0) return;
+    if (v.playerDriven && v.archetypeId === 'sports' && this.sportsAsset) {
+      this.hide(slot);
+      this.writeDetailedSportsCar(v, timeSec);
+      return;
+    }
+    if (this.sportsInstance?.vehicleId === v.id) this.releaseSportsInstance();
     this.shown[slot] = true;
     const layout = v.layout;
     const parts = layout.parts;
@@ -146,6 +187,44 @@ export class VehicleRenderer {
     }
     if (!(presentMask & 1)) (this.meshes.get('lightbar') as InstancedMesh).setMatrixAt(slot, ZERO_MATRIX);
     if (!(presentMask & 2)) (this.meshes.get('taxiSign') as InstancedMesh).setMatrixAt(slot, ZERO_MATRIX);
+  }
+
+  private writeDetailedSportsCar(v: Vehicle, timeSec: number): void {
+    const asset = this.sportsAsset;
+    if (!asset) return;
+    if (!this.sportsInstance || this.sportsInstance.vehicleId !== v.id || this.sportsInstance.slot !== v.slot) {
+      this.releaseSportsInstance();
+      const visual = createSportsCarVisual(asset.scene, v.layout.archetype.dims);
+      const mixer = new AnimationMixer(visual.model);
+      // Open both animated doors once when the player takes control of this detailed car.
+      for (const clip of asset.animations.filter((entry) => entry.name.startsWith('Doors_PingPong'))) {
+        const action = mixer.clipAction(clip);
+        action.reset();
+        action.setLoop(LoopOnce, 1);
+        action.clampWhenFinished = true;
+        action.play();
+      }
+      this.parent.add(visual.root);
+      this.sportsInstance = { vehicleId: v.id, slot: v.slot, visual, mixer, lastTime: timeSec };
+    }
+    const instance = this.sportsInstance;
+    instance.visual.root.visible = true;
+    instance.visual.root.position.copy(v.position);
+    instance.visual.root.quaternion.copy(v.quaternion);
+    const delta = Math.max(0, Math.min(0.1, timeSec - instance.lastTime));
+    instance.lastTime = timeSec;
+    instance.mixer.update(delta);
+    for (const wheel of instance.visual.wheelNodes) {
+      wheel.node.rotation.y = wheel.baseRotationY + v.wheelSpin;
+    }
+  }
+
+  private releaseSportsInstance(): void {
+    const instance = this.sportsInstance;
+    if (!instance) return;
+    instance.mixer.stopAllAction();
+    this.parent.remove(instance.visual.root);
+    this.sportsInstance = null;
   }
 
   private writePart(v: Vehicle, slot: number, p: CarPart, night01: number, lightsOn: boolean, braking: boolean, sirenRed: boolean, wrecked: boolean): void {
@@ -211,6 +290,20 @@ export class VehicleRenderer {
   }
 
   dispose(parent: Group): void {
+    this.releaseSportsInstance();
+    if (this.sportsAsset) {
+      const geometries = new Set<import('three').BufferGeometry>();
+      const materials = new Set<import('three').Material>();
+      this.sportsAsset.scene.traverse((object) => {
+        const mesh = object as import('three').Mesh;
+        if (!mesh.isMesh) return;
+        geometries.add(mesh.geometry);
+        for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      this.sportsAsset = null;
+    }
     for (const mesh of [...this.meshes.values(), ...this.shellMeshes.values()]) {
       parent.remove(mesh);
       mesh.dispose();
