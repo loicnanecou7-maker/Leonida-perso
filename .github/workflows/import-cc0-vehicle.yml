@@ -1,0 +1,55 @@
+name: Import CC0 sports car asset
+
+on:
+  push:
+    branches: [leonida-offline-open-world]
+    paths:
+      - 'tools/import-spectral-gt.trigger'
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout personal development branch
+        uses: actions/checkout@v4
+        with:
+          ref: leonida-offline-open-world
+
+      - name: Download and validate the CC0 GLB
+        run: |
+          mkdir -p public/assets/vehicles
+          curl --location --fail --retry 3 --output public/assets/vehicles/spectral-gt-rs.glb https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb
+          python - <<'PY'
+          from pathlib import Path
+          asset = Path("public/assets/vehicles/spectral-gt-rs.glb")
+          data = asset.read_bytes()
+          assert len(data) == 4688844, f"Unexpected GLB size: {len(data)}"
+          assert data[:4] == b"glTF", "Invalid GLB magic header"
+          print(f"Validated GLB: {len(data):,} bytes")
+          PY
+
+      - name: Verify project before importing the asset
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Run real browser smoke test
+        run: |
+          npx playwright install --with-deps chromium
+          npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
+
+      - name: Commit the locally hosted CC0 model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/vehicles/spectral-gt-rs.glb
+          git commit -m "Import CC0 game-ready sports car model"
+          git push origin HEAD:leonida-offline-open-world
