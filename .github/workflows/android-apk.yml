@@ -2,20 +2,27 @@ name: Build LEONIDA Android APK
 
 on:
   push:
-    branches: [mobile-touch-controls]
+    branches: [leonida-offline-open-world]
+    paths:
+      - "src/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout mobile version
+      - name: Checkout LEONIDA
         uses: actions/checkout@v4
         with:
-          ref: mobile-touch-controls
+          ref: leonida-offline-open-world
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -27,9 +34,12 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
-      - name: Install web dependencies and build game
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies and verify game
         run: |
           npm ci
           npm test
@@ -38,36 +48,21 @@ jobs:
       - name: Install Capacitor Android tooling
         run: npm install --no-save --package-lock=false --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
-      - name: Configure Capacitor
+      - name: Generate native Android project
         run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.loicnanecou7.leonida",
-            "appName": "LEONIDA",
-            "webDir": "dist",
-            "bundledWebRuntime": false
-          }
-          EOF
           npx cap add android
           npx cap sync android
 
       - name: Build installable debug APK
+        working-directory: android
         run: |
-          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../LEONIDA-mobile.apk
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Publish APK download
-        uses: softprops/action-gh-release@v2
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: mobile-apk
-          name: LEONIDA Android APK
-          body: |
-            APK Android de LEONIDA avec commandes tactiles.
-            Version de test personnelle. Autoriser l'installation de cette application depuis le navigateur si Android le demande.
-          files: LEONIDA-mobile.apk
-          overwrite_files: true
-          make_latest: true
-
-# Rebuild on every mobile branch update.
+          name: LEONIDA-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
