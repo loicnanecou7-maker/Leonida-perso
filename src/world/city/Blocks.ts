@@ -151,7 +151,6 @@ export function fillBlocks(opts: BlocksOptions): { buildings: number; records: B
       model.name = `miami-architectural-${model.name || 'building'}`;
       const bounds = new Box3().setFromObject(model);
       const size = bounds.getSize(new Vector3());
-      const center = bounds.getCenter(new Vector3());
       const fit = Math.min((lot.x1 - lot.x0) / Math.max(0.01, size.x), (lot.z1 - lot.z0) / Math.max(0.01, size.z));
       const scale = Math.min(1.12, fit * 0.94);
       model.scale.setScalar(scale);
