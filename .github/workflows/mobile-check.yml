@@ -59,7 +59,7 @@ jobs:
       - name: Launch game and verify mobile controls in Chromium
         run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
       - name: Verify the detailed player sports car in Chromium
-        run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=1280 --height=720 --expectRender=true --actions=vehicles.spawnSportsDemo
+        run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=844 --height=390 --mobile=true --skipMenu=true --expectRender=true --actions=vehicles.spawnSportsDemo
       - name: Commit imported CC0 model after all checks pass
         if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
         run: |
