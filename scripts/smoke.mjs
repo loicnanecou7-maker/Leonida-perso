@@ -145,8 +145,12 @@ async function main() {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 90000 });
     line('[smoke] game ready');
-    await page.waitForFunction(() => window.__SPORTS_CAR_ASSET_READY__ === true, null, { timeout: 30000 });
-    line('[smoke] bundled CC0 sports car GLB loaded');
+    if (args.skipVehicleAsset !== 'true') {
+      await page.waitForFunction(() => window.__SPORTS_CAR_ASSET_READY__ === true, null, { timeout: 30000 });
+      line('[smoke] bundled CC0 sports car GLB loaded');
+    } else {
+      line('[smoke] vehicle asset wait skipped for world-only architect survey');
+    }
     if (args.actions?.includes('vehicles.spawnSportsDemo')) {
       await page.waitForFunction(() => {
         try { return window.__game?.debug?.run('vehicles.detailedSportsActive') === true; } catch { return false; }
