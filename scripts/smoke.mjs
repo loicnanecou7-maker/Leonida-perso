@@ -146,8 +146,16 @@ async function main() {
     await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 90000 });
     line('[smoke] game ready');
     if (mobile) {
-      // The overlay is intentionally display:none on the title/pause screens; wait for DOM attachment, not visibility.
-      await page.waitForSelector('.mobile-controls', { state: 'attached', timeout: 10000 });
+      // The overlay is intentionally display:none on title/pause screens.
+      // Check DOM presence directly so Playwright visibility heuristics cannot block this step.
+      await page.waitForFunction(
+        () => {
+          const el = document.querySelector('.mobile-controls');
+          return Boolean(el && el.isConnected);
+        },
+        null,
+        { timeout: 15000 },
+      );
       const controls = page.locator('.mobile-controls');
       await page.waitForFunction(() => {
         const ui = document.querySelector('#ui');
