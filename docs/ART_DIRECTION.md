@@ -11,7 +11,7 @@ Ville originale de côte tropicale américaine : lumière chaude, ciel et horizo
 ## Premier lot d'assets détaillés
 
 Le script `tools/fetch-visual-assets.sh` télécharge et vérifie huit GLB CC0 1.0 depuis les fiches Mint correspondantes :
-- 3 variantes de palmiers tropicaux ;
+- 2 variantes de palmiers tropicaux ;
 - 2 tours vitrées ;
 - 1 immeuble résidentiel moderne ;
 - 1 bâtiment commercial moderne ;
