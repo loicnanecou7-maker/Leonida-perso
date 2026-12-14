@@ -300,6 +300,7 @@ export function materialForPart(kind: CarPartKind, m: CarMaterials): Material {
     case 'wheel':
       return m.rubber;
     case 'rim':
+    case 'spokes':
       return m.rim;
     case 'hub':
       return m.hub;
