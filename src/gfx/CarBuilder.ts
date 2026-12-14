@@ -1,6 +1,7 @@
 import {
   CylinderGeometry,
   SphereGeometry,
+  TorusGeometry,
   Float32BufferAttribute,
   BufferGeometry,
   MeshBasicMaterial,
@@ -218,8 +219,8 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   const canopy = loftShell(d, true);
   const wheel = new CylinderGeometry(0.5, 0.5, 1, 48, 1);
   wheel.rotateZ(Math.PI / 2);
-  const rim = new CylinderGeometry(0.5, 0.5, 1, 40, 1);
-  rim.rotateZ(Math.PI / 2);
+  const rim = new TorusGeometry(0.39, 0.055, 8, 32);
+  rim.rotateY(Math.PI / 2);
   const hub = new CylinderGeometry(0.5, 0.5, 1, 24, 1);
   hub.rotateZ(Math.PI / 2);
   const detail = new SphereGeometry(0.5, 24, 16);
