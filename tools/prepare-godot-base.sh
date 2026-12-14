@@ -28,4 +28,8 @@ if [ -f "$PRESET" ]; then
   grep -q 'com.leonida.offline' "$PRESET"
 fi
 
-echo "LEONIDA : scène monde ouvert sélectionnée et identité Android préparée."
+# Download and install the detailed, CC0 PBR environment assets before Godot imports the project.
+bash "$ROOT/tools/fetch-visual-assets.sh"
+bash "$ROOT/tools/apply-visual-overhaul.sh"
+
+echo "LEONIDA : monde ouvert sélectionné, identité Android préparée et direction artistique réaliste appliquée."
