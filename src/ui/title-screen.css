@@ -82,6 +82,10 @@
   margin-right: 5px;
 }
 
+/* Decorative ability effects must never intercept menu or touch input. */
+.ability-fx {
+  pointer-events: none !important;
+}
 
 @media (max-width: 900px), (max-height: 600px) {
   .title { padding-left: 6vw; }
