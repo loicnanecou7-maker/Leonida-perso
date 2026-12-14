@@ -291,6 +291,20 @@ export class VehicleSystem implements GameSystem, IVehiclesPeer {
       const z = p.z + Math.cos(h) * 5;
       return this.spawn(id, { x, y: this.groundY(x, z, p.y), z }, h).id;
     },
+    spawnSportsDemo: (): number => {
+      const p = this.game.player.position;
+      const h = this.game.player.heading;
+      const x = p.x + Math.sin(h) * 3;
+      const z = p.z + Math.cos(h) * 3;
+      const v = this.spawn('sports', { x, y: this.groundY(x, z, p.y), z }, h);
+      const seat = v.enter(this.game.player.entity, 0);
+      if (seat >= 0) {
+        this.game.player.mount(v, seat);
+        this.control.vehicle = v;
+      }
+      return v.id;
+    },
+    detailedSportsActive: (): boolean => this.renderer.hasDetailedSportsInstance,
     enterNearest: (): number | null => this.control.enterNearest()?.id ?? null,
     exit: (): void => this.control.exitCurrent(),
     explodeCurrent: (): boolean => {
