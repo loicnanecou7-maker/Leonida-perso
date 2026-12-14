@@ -45,3 +45,14 @@ Click the game canvas once to lock the mouse. Press `Esc` to release it / open t
 - Aim a gun at a store clerk (24/7, gas station, Waffle Hut): they fill a bag. Firing a shot speeds it up but makes noise. Grab the cash and leave — expect two stars.
 - Drive a stolen car into the chop shop marker at the Docks to sell it.
 - Drive into Vice Sprays with a wanted level to lose the cops ($1,000 per star).
+
+
+## Mobile (touchscreen)
+
+- Left virtual stick: move / steer.
+- Swipe on the right half: rotate the camera.
+- FIRE / AIM: shoot and aim.
+- JUMP / RUN: jump and sprint.
+- USE / CAR: interact and enter or exit vehicles.
+- MAP / PHONE / pause: open the corresponding menus.
+- Landscape orientation is recommended.
