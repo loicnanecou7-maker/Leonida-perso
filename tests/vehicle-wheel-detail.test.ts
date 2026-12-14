@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CAR_PART_INSTANCES, carLayout, carPartGeometries } from '../src/gfx/CarBuilder';
 import { VEHICLE_IDS } from '../src/data/vehicles';
+import { createCarMaterials, materialForPart } from '../src/gfx/CarBuilder';
 
 describe('vehicle wheel detail', () => {
+  it('uses the metallic alloy material for the spoke mesh', () => {
+    const materials = createCarMaterials();
+    expect(materialForPart('spokes', materials)).toBe(materials.rim);
+  });
   it('adds four independently animated alloy rims and hub caps to every archetype', () => {
     expect(CAR_PART_INSTANCES.rim).toBe(4);
     expect(CAR_PART_INSTANCES.hub).toBe(4);
