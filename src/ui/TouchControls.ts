@@ -110,7 +110,7 @@ export class TouchControls {
     });
     // Observe the whole UI document: #ui itself can be rebuilt by screen transitions.
     // The menu-open class is the UI system's authoritative modal state.
-    this.observer.observe(document.documentElement, {
+    this.observer.observe(document, {
       subtree: true,
       childList: true,
       attributes: true,
