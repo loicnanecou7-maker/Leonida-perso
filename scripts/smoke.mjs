@@ -176,7 +176,7 @@ async function main() {
       // SwiftShader can stall layout/paint long enough for Playwright's actionability
       // stability heuristic to time out. Dispatch the real button click in-page.
       await page.locator('.title-buttons button').first().evaluate((el) => {
-        (el as HTMLButtonElement).click();
+        el.click();
       });
       await page.waitForFunction(() => {
         const ui = document.querySelector('#ui');
