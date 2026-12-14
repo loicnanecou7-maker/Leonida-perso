@@ -157,7 +157,10 @@ export function fillBlocks(opts: BlocksOptions): { buildings: number; records: B
       model.scale.setScalar(scale);
       const facingRotation: Record<Facing, number> = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 };
       model.rotation.y = facingRotation[lot.facing];
-      model.position.set((lot.x0 + lot.x1) / 2 - center.x * scale, LOT_Y - bounds.min.y * scale, (lot.z0 + lot.z1) / 2 - center.z * scale);
+      model.updateMatrixWorld(true);
+      const rotatedBounds = new Box3().setFromObject(model);
+      const rotatedCenter = rotatedBounds.getCenter(new Vector3());
+      model.position.set((lot.x0 + lot.x1) / 2 - rotatedCenter.x, LOT_Y - rotatedBounds.min.y, (lot.z0 + lot.z1) / 2 - rotatedCenter.z);
       model.updateMatrixWorld(true);
       opts.parent.add(model);
       const rotatedW = Math.abs(size.x * Math.cos(model.rotation.y)) + Math.abs(size.z * Math.sin(model.rotation.y));
