@@ -153,9 +153,9 @@ async function main() {
       }, null, { timeout: 30000 });
       line('[smoke] detailed player sports car renderer active');
       const wheelCount = await page.evaluate(() => window.__game.debug.run('vehicles.detailedSportsWheelCount'));
-      line(`[smoke] detailed sports wheel nodes: ${wheelCount}`);
-      if (wheelCount < 4) throw new Error(`Detailed sports car has only ${wheelCount} animated wheel nodes; expected at least 4`);
-      line('[smoke] four or more animated wheel nodes detected');
+      line(`[smoke] procedural sports wheel assemblies: ${wheelCount}`);
+      if (wheelCount < 4) throw new Error(`Detailed sports car has only ${wheelCount} procedural wheel assemblies; expected 4`);
+      line('[smoke] four instanced wheel assemblies rendered with the detailed body');
     }
     if (mobile) {
       // __GAME_READY__ is emitted only after boot; inspect the DOM directly instead
