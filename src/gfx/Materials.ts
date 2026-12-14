@@ -1,4 +1,4 @@
-import { Color, DoubleSide, FrontSide, MeshBasicMaterial, MeshStandardMaterial, type Texture } from 'three';
+import { Color, DoubleSide, FrontSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, type Texture } from 'three';
 import {
   concreteTexture,
   grassTexture,
@@ -53,7 +53,19 @@ export class CityMaterials {
       });
     this.walls = windowMat(this.concreteWindows, 0.9, 0.0);
     this.deco = windowMat(this.decoWindows, 0.85, 0.0);
-    this.glass = windowMat(this.glassWindows, 0.35, 0.6);
+    this.glass = new MeshPhysicalMaterial({
+      map: this.glassWindows.map,
+      emissiveMap: this.glassWindows.emissiveMap,
+      emissive: new Color(1, 1, 1),
+      emissiveIntensity: 0,
+      vertexColors: true,
+      roughness: 0.2,
+      metalness: 0.32,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
+      reflectivity: 0.85,
+      side: FrontSide,
+    });
 
     this.flat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 });
     this.concrete = textured(concreteTexture(), 0.95);
