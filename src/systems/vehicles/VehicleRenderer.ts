@@ -157,7 +157,7 @@ export class VehicleRenderer {
     this.quat.copy(v.quaternion);
     if (p.wheel >= 0) {
       if (p.wheel < 2) this.quat.multiply(this.steerQuat.setFromAxisAngle(CAR_UP, -v.steerVisual));
-      this.quat.multiply(this.spinQuat.setFromAxisAngle(CAR_RIGHT_AXIS, v.wheelSpin));
+      if (p.spin) this.quat.multiply(this.spinQuat.setFromAxisAngle(CAR_RIGHT_AXIS, v.wheelSpin));
     } else if (p.rotX !== 0) {
       this.quat.multiply(this.steerQuat.setFromAxisAngle(CAR_RIGHT_AXIS, p.rotX));
     }
