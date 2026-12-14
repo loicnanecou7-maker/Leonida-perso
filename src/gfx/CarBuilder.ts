@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CylinderGeometry,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -8,12 +7,13 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { VehicleArchetypeId } from '../core/peers';
 import { VEHICLES, type VehicleArchetype } from '../data/vehicles';
 
 /**
- * Box-built cars for the shared instanced renderer. Every archetype is the same set
- * of unit parts (BoxGeometry / CylinderGeometry of size 1) placed and scaled by its
+ * Shared instanced vehicle parts. Every archetype uses unit-scale rounded body panels
+ * and detailed wheel cylinders placed and scaled by its
  * dimensions, so one InstancedMesh per part kind draws every car in the world.
  * Local frame: origin on the ground under the car's center, +Z forward, +X right.
  */
@@ -170,9 +170,11 @@ let geometries: Record<CarPartKind, BufferGeometry> | null = null;
 /** Unit geometries shared by every car; scaled per instance. */
 export function carPartGeometries(): Record<CarPartKind, BufferGeometry> {
   if (geometries) return geometries;
-  const box = new BoxGeometry(1, 1, 1);
-  // Wheel: unit cylinder whose axis is X (the axle) so scale = (width, diameter, diameter).
-  const wheel = new CylinderGeometry(0.5, 0.5, 1, 14);
+  // Soft automotive panel radii catch highlights and avoid the toy-like sharp-box silhouette.
+  // Geometry is shared and instanced, so this adds no per-vehicle draw calls.
+  const box = new RoundedBoxGeometry(1, 1, 1, 3, 0.055);
+  // Wheel: unit cylinder whose axis is X (the axle); 32 radial segments keep tyres smooth in close view.
+  const wheel = new CylinderGeometry(0.5, 0.5, 1, 32, 4);
   wheel.rotateZ(Math.PI / 2);
   geometries = {
     body: box,
@@ -201,8 +203,8 @@ export interface CarMaterials {
 
 export function createCarMaterials(): CarMaterials {
   return {
-    paint: new MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 }),
-    glass: new MeshStandardMaterial({ roughness: 0.12, metalness: 0.7 }),
+    paint: new MeshStandardMaterial({ roughness: 0.24, metalness: 0.62, envMapIntensity: 1.15 }),
+    glass: new MeshStandardMaterial({ roughness: 0.075, metalness: 0.82, envMapIntensity: 1.35 }),
     dark: new MeshStandardMaterial({ roughness: 0.8, metalness: 0.2 }),
     rubber: new MeshStandardMaterial({ roughness: 0.95, metalness: 0.0 }),
     light: new MeshBasicMaterial({ toneMapped: false }),
