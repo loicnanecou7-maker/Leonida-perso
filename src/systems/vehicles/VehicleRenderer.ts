@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, Color, DynamicDrawUsage, Group, InstancedMesh, LoopOnce, Matrix4, Quaternion, Vector3, type AnimationClip, type Object3D } from 'three';
+import { AnimationMixer, Color, DynamicDrawUsage, Group, InstancedMesh, LoopOnce, Matrix4, Quaternion, Vector3, type AnimationClip } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Vehicle } from '../../entities/Vehicle';
 import {
