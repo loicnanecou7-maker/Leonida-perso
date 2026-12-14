@@ -22,7 +22,6 @@ const args = [
   '--texture-compress', 'webp',
   '--texture-size', '1024',
   '--compress', 'false',
-  '--target', 'performance',
 ];
 
 console.info('[asset-opt] creating mobile GLB with preserved animation targets');
