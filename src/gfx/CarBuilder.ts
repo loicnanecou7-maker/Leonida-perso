@@ -31,12 +31,13 @@ export type CarPartKind =
   | 'spokes'
   | 'brakeDisc'
   | 'brakeCaliper'
+  | 'windowPillar'
   | 'headlight'
   | 'taillight'
   | 'lightbar'
   | 'taxiSign';
 
-export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'brakeDisc' | 'brakeCaliper' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
+export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'brakeDisc' | 'brakeCaliper' | 'windowPillar' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
 
 export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'body',
@@ -51,6 +52,7 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'spokes',
   'brakeDisc',
   'brakeCaliper',
+  'windowPillar',
   'headlight',
   'taillight',
   'lightbar',
@@ -71,6 +73,7 @@ export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   spokes: 4,
   brakeDisc: 4,
   brakeCaliper: 4,
+  windowPillar: 6,
   headlight: 2,
   taillight: 2,
   lightbar: 1,
@@ -127,6 +130,18 @@ function buildLayout(a: VehicleArchetype): CarLayout {
   // One continuous shell integrates hood, cabin roof and rear deck; no stacked box body.
   parts.push(part('body', 0, 'paint', 0, 0, 0, d.width, d.height, d.length));
   parts.push(part('glass', 0, 'glass', 0, 0, 0, d.width, d.height, d.length));
+
+  // Six structural window pillars break the continuous glass canopy into real window bays.
+  const rearCabin = d.cabinOffset - d.cabinLength / 2;
+  const frontCabin = d.cabinOffset + d.cabinLength / 2;
+  const pillarY = (d.bodyTop + d.height * 0.98) / 2;
+  const pillarLength = d.height * 0.98 - d.bodyTop;
+  for (const side of [-1, 1]) {
+    const x = side * d.width * 0.35;
+    parts.push(part('windowPillar', side < 0 ? 0 : 1, 'dark', x, pillarY, frontCabin - 0.08, 0.085, pillarLength, 0.085, -0.16));
+    parts.push(part('windowPillar', side < 0 ? 2 : 3, 'dark', x, pillarY, d.cabinOffset, 0.105, pillarLength, 0.10));
+    parts.push(part('windowPillar', side < 0 ? 4 : 5, 'dark', x, pillarY, rearCabin + 0.08, 0.085, pillarLength, 0.085, 0.16));
+  }
 
   const bumperY = d.clearance + 0.18;
   parts.push(part('bumper', 0, 'dark', 0, bumperY, halfL - 0.1, d.width * 0.98, 0.24, 0.26));
@@ -273,10 +288,11 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   const brakeDisc = new CylinderGeometry(0.5, 0.5, 1, 40, 1);
   brakeDisc.rotateZ(Math.PI / 2);
   const brakeCaliper = new SphereGeometry(0.5, 16, 12);
+  const windowPillar = new CylinderGeometry(0.5, 0.5, 1, 8, 1);
   const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
-    bumper: detail, wheel, rim, hub, spokes, brakeDisc, brakeCaliper, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
+    bumper: detail, wheel, rim, hub, spokes, brakeDisc, brakeCaliper, windowPillar, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
   geometryCache.set(id, result);
   return result;
@@ -318,6 +334,7 @@ export function materialForPart(kind: CarPartKind, m: CarMaterials): Material {
     case 'brakeDisc':
       return m.rim;
     case 'brakeCaliper':
+    case 'windowPillar':
       return m.dark;
     case 'hub':
       return m.hub;
