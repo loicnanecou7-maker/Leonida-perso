@@ -12,6 +12,7 @@ import {
   type CarPart,
   type CarPartKind,
 } from '../../gfx/CarBuilder';
+import { VEHICLE_IDS, type VehicleArchetypeId } from '../../core/peers';
 import { VehicleConfig } from './config';
 import { damageTier } from './VehicleFx';
 
@@ -40,6 +41,7 @@ const TAXI_SIGN_DAY = new Color(0.75, 0.62, 0.2);
  */
 export class VehicleRenderer {
   private readonly meshes = new Map<CarPartKind, InstancedMesh>();
+  private readonly shellMeshes = new Map<string, InstancedMesh>();
   private readonly freeSlots: number[] = [];
   private readonly materials: CarMaterials;
   private readonly mat = new Matrix4();
@@ -55,8 +57,23 @@ export class VehicleRenderer {
 
   constructor(parent: Group, readonly capacity: number) {
     this.materials = createCarMaterials();
-    const geometries = carPartGeometries();
+    const geometries = carPartGeometries('sedan');
+    for (const id of VEHICLE_IDS) {
+      const archetypeGeometry = carPartGeometries(id);
+      for (const kind of ['body', 'glass'] as const) {
+        const mesh = new InstancedMesh(archetypeGeometry[kind], materialForPart(kind, this.materials), capacity);
+        mesh.name = `vehicles:${id}:${kind}`;
+        mesh.frustumCulled = false;
+        mesh.castShadow = true;
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        for (let i = 0; i < capacity; i++) { mesh.setMatrixAt(i, ZERO_MATRIX); mesh.setColorAt(i, DARK); }
+        if (mesh.instanceColor) mesh.instanceColor.setUsage(DynamicDrawUsage);
+        parent.add(mesh);
+        this.shellMeshes.set(`${id}:${kind}`, mesh);
+      }
+    }
     for (const kind of CAR_PART_KINDS) {
+      if (kind === 'body' || kind === 'glass') continue;
       const count = capacity * CAR_PART_INSTANCES[kind];
       const mesh = new InstancedMesh(geometries[kind], materialForPart(kind, this.materials), count);
       mesh.name = `vehicles:${kind}`;
@@ -93,7 +110,9 @@ export class VehicleRenderer {
   hide(slot: number): void {
     if (!this.shown[slot]) return;
     this.shown[slot] = false;
+    for (const mesh of this.shellMeshes.values()) mesh.setMatrixAt(slot, ZERO_MATRIX);
     for (const kind of CAR_PART_KINDS) {
+      if (kind === 'body' || kind === 'glass') continue;
       const mesh = this.meshes.get(kind) as InstancedMesh;
       const n = CAR_PART_INSTANCES[kind];
       for (let k = 0; k < n; k++) mesh.setMatrixAt(slot * n + k, ZERO_MATRIX);
@@ -127,8 +146,11 @@ export class VehicleRenderer {
   }
 
   private writePart(v: Vehicle, slot: number, p: CarPart, night01: number, lightsOn: boolean, braking: boolean, sirenRed: boolean, wrecked: boolean): void {
-    const mesh = this.meshes.get(p.kind) as InstancedMesh;
-    const index = slot * CAR_PART_INSTANCES[p.kind] + p.index;
+    const shell = p.kind === 'body' || p.kind === 'glass';
+    const mesh = shell
+      ? this.shellMeshes.get(`${v.layout.archetype.id}:${p.kind}`) as InstancedMesh
+      : this.meshes.get(p.kind) as InstancedMesh;
+    const index = shell ? slot : slot * CAR_PART_INSTANCES[p.kind] + p.index;
     this.pos.copy(p.offset).applyQuaternion(v.quaternion).add(v.position);
     this.quat.copy(v.quaternion);
     if (p.wheel >= 0) {
@@ -173,17 +195,18 @@ export class VehicleRenderer {
 
   /** Upload the changed buffers once per frame. */
   commit(): void {
-    for (const mesh of this.meshes.values()) {
+    for (const mesh of [...this.meshes.values(), ...this.shellMeshes.values()]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
   dispose(parent: Group): void {
-    for (const mesh of this.meshes.values()) {
+    for (const mesh of [...this.meshes.values(), ...this.shellMeshes.values()]) {
       parent.remove(mesh);
       mesh.dispose();
     }
+    this.shellMeshes.clear();
     for (const m of Object.values(this.materials)) m.dispose();
     this.meshes.clear();
   }
