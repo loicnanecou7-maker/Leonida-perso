@@ -91,9 +91,10 @@ export class TouchControls {
     makeAction({ label: 'Ⅱ', title: 'Pause', down: () => game.input.press('Escape') }, 'mobile-pause');
 
     this.root.append(this.lookZone, this.stick, actions);
-    // Keep controls outside #ui: the UI system replaces that container when
-    // switching title, pause and gameplay screens.
-    document.body.append(this.root);
+    // Mount into the stable UI root after the UI system has initialized.
+    // This keeps the touch layer in the same persistent overlay tree as menus/HUD.
+    const mount = document.getElementById('ui') ?? document.body;
+    mount.append(this.root);
 
     this.bindStick();
     this.bindLook();
@@ -101,7 +102,10 @@ export class TouchControls {
     this.observer = new MutationObserver(() => {
       // Some overlay transitions rebuild the page shell. Recover if that detaches
       // the touch layer instead of leaving mobile input silently unavailable.
-      if (!this.root.isConnected) document.body.append(this.root);
+      if (!this.root.isConnected) {
+        const mount = document.getElementById('ui') ?? document.body;
+        mount.append(this.root);
+      }
       this.syncVisibility();
     });
     // Observe the whole UI document: #ui itself can be rebuilt by screen transitions.
