@@ -217,15 +217,19 @@ async function main() {
         line(`[smoke] dump ${action.trim()} = ${result}`);
       }
     }
-    await page.screenshot({ path: resolve(outDir, `${name}.png`) });
-    line(`[smoke] screenshot docs/screenshots/${name}.png`);
+    if (args.screenshot !== 'false') {
+      await page.screenshot({ path: resolve(outDir, `${name}.png`) });
+      line(`[smoke] screenshot docs/screenshots/${name}.png`);
+    }
   } catch (err) {
     line(`[smoke] ERROR ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
     exitCode = 1;
-    try {
-      await page.screenshot({ path: resolve(outDir, `${name}.png`) });
-    } catch {
-      /* page may be gone */
+    if (args.screenshot !== 'false') {
+      try {
+        await page.screenshot({ path: resolve(outDir, `${name}.png`) });
+      } catch {
+        /* page may be gone */
+      }
     }
   }
 
