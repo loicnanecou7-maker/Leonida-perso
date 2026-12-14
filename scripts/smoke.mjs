@@ -248,7 +248,7 @@ async function main() {
       }
     }
     if (args.screenshot !== 'false') {
-      await page.screenshot({ path: resolve(outDir, `${name}.png`) });
+      await page.screenshot({ path: resolve(outDir, `${name}.png`), timeout: 120000, animations: 'disabled', caret: 'hide' });
       line(`[smoke] screenshot docs/screenshots/${name}.png`);
     }
   } catch (err) {
