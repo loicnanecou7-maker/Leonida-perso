@@ -74,12 +74,19 @@ export class Game {
   private lastFrameMs = 0;
   private running = false;
   private rafId = 0;
+  private readonly touchDevice: boolean;
+  private currentPixelRatio = 1;
+  private qualitySampleSeconds = 0;
+  private lowFpsSamples = 0;
+  private highFpsSamples = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.params = new URLSearchParams(window.location.search);
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    const touchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDevice ? 1.5 : Config.render.maxPixelRatio));
+    this.touchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+    // Mobile GPUs benefit more from stable frame pacing than from MSAA at full resolution.
+    this.renderer = new WebGLRenderer({ canvas, antialias: !this.touchDevice, powerPreference: 'high-performance' });
+    this.currentPixelRatio = Math.min(window.devicePixelRatio || 1, this.touchDevice ? 1.35 : Config.render.maxPixelRatio);
+    this.renderer.setPixelRatio(this.currentPixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = Config.render.toneMappingExposure;
@@ -104,6 +111,11 @@ export class Game {
     this.debug = new Debug(this);
 
     window.addEventListener('resize', () => this.onResize());
+    document.addEventListener('visibilitychange', () => {
+      // Do not simulate a backlog when Android suspends the tab or switches apps.
+      this.lastFrameMs = performance.now();
+      this.accumulator = 0;
+    });
   }
 
   // --- Typed accessors for foundation systems ------------------------------
@@ -276,6 +288,11 @@ export class Game {
   private frame(nowMs: number): void {
     if (!this.running) return;
     this.rafId = requestAnimationFrame((t) => this.frame(t));
+    if (document.hidden) {
+      this.lastFrameMs = nowMs;
+      this.accumulator = 0;
+      return;
+    }
     const frameStart = performance.now();
     const realDt = Math.min(Config.loop.maxFrameDt, Math.max(0, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
@@ -311,8 +328,44 @@ export class Game {
     this.perf.bodies = this.physics.world.bodies.len();
     this.perf.colliders = this.physics.world.colliders.len();
     this.perf.sample(realDt, performance.now() - frameStart);
+    this.updateMobileQuality(realDt);
     this.debug.update();
     this.input.endFrame();
+  }
+
+  /** Dynamically trades render resolution for stable mobile frame pacing. */
+  private updateMobileQuality(realDt: number): void {
+    if (!this.touchDevice || this.perf.fps <= 0) return;
+    this.qualitySampleSeconds += realDt;
+    if (this.qualitySampleSeconds < 2) return;
+    this.qualitySampleSeconds = 0;
+
+    if (this.perf.fps < 27) {
+      this.lowFpsSamples++;
+      this.highFpsSamples = 0;
+    } else if (this.perf.fps > 48) {
+      this.highFpsSamples++;
+      this.lowFpsSamples = 0;
+    } else {
+      this.lowFpsSamples = 0;
+      this.highFpsSamples = 0;
+    }
+
+    let nextRatio = this.currentPixelRatio;
+    if (this.lowFpsSamples >= 2) {
+      nextRatio = Math.max(0.8, this.currentPixelRatio - 0.15);
+      this.lowFpsSamples = 0;
+    } else if (this.highFpsSamples >= 4) {
+      nextRatio = Math.min(Math.min(window.devicePixelRatio || 1, 1.35), this.currentPixelRatio + 0.1);
+      this.highFpsSamples = 0;
+    }
+
+    if (Math.abs(nextRatio - this.currentPixelRatio) >= 0.04) {
+      this.currentPixelRatio = nextRatio;
+      this.renderer.setPixelRatio(nextRatio);
+      this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      console.info('[mobile] render scale adjusted', { pixelRatio: +nextRatio.toFixed(2), fps: this.perf.fps });
+    }
   }
 
   private fixedStep(dt: number): void {
