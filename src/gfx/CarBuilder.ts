@@ -59,7 +59,7 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'taxiSign',
 ];
 
-/** Instances of each part kind per vehicle (wheel 4, bumpers/lights 2, the rest 1). */
+/** Instance slots per vehicle archetype; repeated mechanical details are individually instanced. */
 export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   body: 1,
   roof: 1,
