@@ -36,7 +36,7 @@ Les palmiers et éléments tropicaux seront ajoutés à partir de packs CC0 vér
 
 ## Premier remplacement visuel réalisé dans la branche
 
-Le pipeline `tools/fetch-visual-assets.sh` récupère huit modèles GLB publiés sous CC0 1.0 : trois palmiers tropicaux, deux tours vitrées, un immeuble résidentiel, un bâtiment commercial et un immeuble urbain réaliste. `tools/apply-visual-overhaul.sh` remplace les bâtiments visibles en boîtes et les arbres sphériques par ces modèles, en conservant des collisions invisibles séparées et des distances d'affichage limitées. Les détails et licences sont consignés dans `docs/ART_DIRECTION.md` et dans le fichier de crédits livré avec les assets.
+Le pipeline `tools/fetch-visual-assets.sh` récupère huit modèles GLB publiés sous CC0 1.0 : deux palmiers tropicaux, deux tours vitrées, un immeuble résidentiel, un bâtiment commercial et un immeuble urbain réaliste. `tools/apply-visual-overhaul.sh` remplace les bâtiments visibles en boîtes et les arbres sphériques par ces modèles, en conservant des collisions invisibles séparées et des distances d'affichage limitées. Les détails et licences sont consignés dans `docs/ART_DIRECTION.md` et dans le fichier de crédits livré avec les assets.
 
 Ce premier lot ne remplace pas encore tous les éléments provisoires : les commerces, hangars, accessoires, personnages et certains véhicules doivent encore recevoir des modèles détaillés. Les GLB statiques n'ajoutent pas automatiquement des animations, portes ou intérieurs jouables.
 
