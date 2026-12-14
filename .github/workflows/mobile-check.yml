@@ -60,10 +60,14 @@ jobs:
       - name: Commit imported CC0 model after all checks pass
         if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
         run: |
-          if [ -n "$(git status --porcelain -- public/assets/vehicles/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin leonida-offline-open-world
+          if git cat-file -e origin/leonida-offline-open-world:public/assets/vehicles/spectral-gt-rs.glb 2>/dev/null; then
+            echo "CC0 vehicle asset already exists on the branch."
+          elif [ -n "$(git status --porcelain -- public/assets/vehicles/)" ]; then
             git add public/assets/vehicles/
             git commit -m "Import CC0 game-ready sports car model"
+            git rebase origin/leonida-offline-open-world
             git push origin HEAD:leonida-offline-open-world
           fi
