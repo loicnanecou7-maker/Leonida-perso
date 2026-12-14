@@ -29,12 +29,14 @@ export type CarPartKind =
   | 'rim'
   | 'hub'
   | 'spokes'
+  | 'brakeDisc'
+  | 'brakeCaliper'
   | 'headlight'
   | 'taillight'
   | 'lightbar'
   | 'taxiSign';
 
-export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
+export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'brakeDisc' | 'brakeCaliper' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
 
 export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'body',
@@ -47,6 +49,8 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'rim',
   'hub',
   'spokes',
+  'brakeDisc',
+  'brakeCaliper',
   'headlight',
   'taillight',
   'lightbar',
@@ -65,6 +69,8 @@ export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   rim: 4,
   hub: 4,
   spokes: 4,
+  brakeDisc: 4,
+  brakeCaliper: 4,
   headlight: 2,
   taillight: 2,
   lightbar: 1,
@@ -137,6 +143,9 @@ function buildLayout(a: VehicleArchetype): CarLayout {
     // Exposed alloy rim and center cap sit on the camera-facing side of each wheel.
     parts.push(part('rim', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.045, wr * 1.48, wr * 1.48, 0, i));
     parts.push(part('spokes', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.035, wr * 2, wr * 2, 0, i));
+    // Ventilated brake rotor and caliper remain visible through the alloy spokes.
+    parts.push(part('brakeDisc', i, 'rim', x + side * d.wheelWidth * 0.14, wr, z, 0.028, wr * 1.42, wr * 1.42, 0, i));
+    parts.push(part('brakeCaliper', i, 'dark', x + side * d.wheelWidth * 0.22, wr + wr * 0.16, z + wr * 0.2, 0.09, wr * 0.58, wr * 0.38, 0, i));
     parts.push(part('hub', i, 'hub', x + side * d.wheelWidth * 0.47, wr, z, 0.035, wr * 0.56, wr * 0.56, 0, i));
   });
 
@@ -259,10 +268,13 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   const hub = new CylinderGeometry(0.5, 0.5, 1, 24, 1);
   hub.rotateZ(Math.PI / 2);
   const spokes = createWheelSpokes();
+  const brakeDisc = new CylinderGeometry(0.5, 0.5, 1, 40, 1);
+  brakeDisc.rotateZ(Math.PI / 2);
+  const brakeCaliper = new SphereGeometry(0.5, 16, 12);
   const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
-    bumper: detail, wheel, rim, hub, spokes, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
+    bumper: detail, wheel, rim, hub, spokes, brakeDisc, brakeCaliper, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
   geometryCache.set(id, result);
   return result;
@@ -301,7 +313,10 @@ export function materialForPart(kind: CarPartKind, m: CarMaterials): Material {
       return m.rubber;
     case 'rim':
     case 'spokes':
+    case 'brakeDisc':
       return m.rim;
+    case 'brakeCaliper':
+      return m.dark;
     case 'hub':
       return m.hub;
     case 'headlight':
