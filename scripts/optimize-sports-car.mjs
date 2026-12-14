@@ -77,7 +77,7 @@ const args = [
   output,
   '--flatten', 'true',
   '--join', 'true',
-  '--join-named', 'false',
+  '--join-named', 'true',
   '--instance', 'false',
   '--palette', 'false',
   '--simplify-ratio', '0.08',
@@ -110,12 +110,12 @@ const meshTriangles = (gltf.meshes ?? []).map((mesh) =>
 const sceneTriangles = (gltf.nodes ?? []).reduce((sum, node) =>
   sum + (Number.isInteger(node.mesh) ? meshTriangles[node.mesh] ?? 0 : 0), 0);
 const meshNodes = (gltf.nodes ?? []).filter((node) => Number.isInteger(node.mesh)).length;
-const tireNodes = (gltf.nodes ?? []).filter((node) => node.name?.toLowerCase().includes('tire')).length;
+const tireMeshNodes = (gltf.nodes ?? []).filter((node) => node.name?.toLowerCase().includes('tire') && Number.isInteger(node.mesh)).length;
 const animationCount = (gltf.animations ?? []).length;
 const bytes = statSync(output).size;
 
-console.info('[asset-opt] result', { bytes, meshNodes, triangles: sceneTriangles, tireNodes, animations: animationCount });
-if (tireNodes < 4) throw new Error(`Optimized GLB lost wheel nodes: ${tireNodes}`);
+console.info('[asset-opt] result', { bytes, meshNodes, triangles: sceneTriangles, remainingTireMeshes: tireMeshNodes, animations: animationCount });
+if (tireMeshNodes !== 0) throw new Error(`Optimized GLB still contains ${tireMeshNodes} tire meshes`);
 if (animationCount < 2) throw new Error(`Optimized GLB lost door/steering animations: ${animationCount}`);
 if (sceneTriangles > 2500000) throw new Error(`Mobile GLB remains too dense: ${sceneTriangles} triangles`);
-if (meshNodes > 180) throw new Error(`Mobile GLB still has too many mesh nodes: ${meshNodes}`);
+if (meshNodes > 80) throw new Error(`Mobile GLB still has too many mesh nodes: ${meshNodes}`);
