@@ -1,0 +1,67 @@
+name: LEONIDA Android test build
+
+on:
+  push:
+    branches:
+      - leonida-offline-open-world
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout LEONIDA with the pinned game source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Godot 4.7.2
+        run: |
+          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          curl -L --fail --retry 3 -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          unzip -q templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+
+      - name: Prepare LEONIDA project settings
+        run: |
+          bash tools/prepare-godot-base.sh
+          mkdir -p engine/NightDrop/export
+
+      - name: Import project resources
+        run: godot --headless --editor --path engine/NightDrop --quit --import
+
+      - name: Export Android debug APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+        run: |
+          godot --headless --path engine/NightDrop --export-debug Android engine/NightDrop/export/LEONIDA.apk
+          test -s engine/NightDrop/export/LEONIDA.apk
+
+      - name: Upload LEONIDA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LEONIDA-Android-debug
+          path: engine/NightDrop/export/LEONIDA.apk
+          if-no-files-found: error
+          retention-days: 14
