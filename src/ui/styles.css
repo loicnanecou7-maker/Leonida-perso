@@ -110,3 +110,8 @@ body {
   pointer-events: none;
   z-index: var(--z-hud);
 }
+
+
+@media (max-width: 900px) {
+  :root { --hud-margin: 10px; }
+}
