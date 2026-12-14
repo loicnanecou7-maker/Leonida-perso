@@ -17,7 +17,7 @@ async function boot(): Promise<void> {
   const touchControls = new TouchControls(game);
   (window as unknown as { __TOUCH_CONTROLS__?: TouchControls }).__TOUCH_CONTROLS__ = touchControls;
   touchControls.ensureMounted();
-  requestAnimationFrame(() => touchControls.ensureMounted());
+  requestAnimationFrame(() => requestAnimationFrame(() => touchControls.ensureMounted()));
   console.info('[mobile] touch controls mounted after game boot', Boolean(document.querySelector('.mobile-controls')), {
     maxTouchPoints: navigator.maxTouchPoints,
     width: window.innerWidth,
