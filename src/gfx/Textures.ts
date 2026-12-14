@@ -55,7 +55,7 @@ export interface WindowTextures {
  * windows are dark. The emissive map lights a random subset for the night look.
  */
 export function windowTextures(seed: string, style: 'concrete' | 'glass' | 'deco'): WindowTextures {
-  const size = 512;
+  const size = 1024;
   const rng = Random.fromString(`windows:${seed}:${style}`);
   const { canvas, ctx } = makeCanvas(size, size);
   const { canvas: eCanvas, ctx: ectx } = makeCanvas(size, size);
@@ -149,8 +149,8 @@ export function windowTextures(seed: string, style: 'concrete' | 'glass' | 'deco
 
 /** Road surface textures. `u` spans the road width, `v` repeats every 12 m along the road. */
 export function roadTexture(kind: RoadKind | 'asphalt'): Texture {
-  const w = 256;
-  const h = 256;
+  const w = 512;
+  const h = 512;
   const rng = Random.fromString(`road:${kind}`);
   const { canvas, ctx } = makeCanvas(w, h);
   const isDirt = kind === 'dirt';
@@ -322,4 +322,63 @@ export function tinyNoiseTexture(): Texture {
   const tex = toTexture(canvas, true, false);
   tex.magFilter = NearestFilter;
   return tex;
+}
+
+
+export interface SurfaceMaps {
+  normalMap: Texture;
+  roughnessMap: Texture;
+}
+
+/**
+ * Generates tileable micro-relief and roughness maps for the city's PBR surfaces.
+ * A seeded height field keeps every run deterministic and avoids external textures.
+ */
+export function surfaceMaps(seed: string, baseRoughness = 0.82): SurfaceMaps {
+  const size = 512;
+  const rng = Random.fromString(`surface:${seed}`);
+  const gridSize = 64;
+  const heightField = new Float32Array(gridSize * gridSize);
+  for (let i = 0; i < heightField.length; i++) heightField[i] = rng.range(-1, 1);
+  const sample = (x: number, y: number): number => {
+    const gx = ((x % gridSize) + gridSize) % gridSize;
+    const gy = ((y % gridSize) + gridSize) % gridSize;
+    const x0 = Math.floor(gx), y0 = Math.floor(gy);
+    const x1 = (x0 + 1) % gridSize, y1 = (y0 + 1) % gridSize;
+    const fx = gx - x0, fy = gy - y0;
+    const a = heightField[y0 * gridSize + x0] * (1 - fx) + heightField[y0 * gridSize + x1] * fx;
+    const b = heightField[y1 * gridSize + x0] * (1 - fx) + heightField[y1 * gridSize + x1] * fx;
+    return a * (1 - fy) + b * fy;
+  };
+  const { canvas: normalCanvas, ctx: normalCtx } = makeCanvas(size, size);
+  const { canvas: roughCanvas, ctx: roughCtx } = makeCanvas(size, size);
+  const normalData = normalCtx.createImageData(size, size);
+  const roughData = roughCtx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const gx = x / (size / gridSize);
+      const gy = y / (size / gridSize);
+      const dx = (sample(gx + 0.16, gy) - sample(gx - 0.16, gy)) * 2.8;
+      const dy = (sample(gx, gy + 0.16) - sample(gx, gy - 0.16)) * 2.8;
+      const invLength = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+      normalData.data[i] = Math.round(((-dx * invLength) * 0.5 + 0.5) * 255);
+      normalData.data[i + 1] = Math.round(((-dy * invLength) * 0.5 + 0.5) * 255);
+      normalData.data[i + 2] = Math.round((invLength * 0.5 + 0.5) * 255);
+      normalData.data[i + 3] = 255;
+      const grain = sample(gx * 0.72, gy * 0.72);
+      const rough = Math.max(0, Math.min(1, baseRoughness + grain * 0.075));
+      const rv = Math.round(rough * 255);
+      roughData.data[i] = rv;
+      roughData.data[i + 1] = rv;
+      roughData.data[i + 2] = rv;
+      roughData.data[i + 3] = 255;
+    }
+  }
+  normalCtx.putImageData(normalData, 0, 0);
+  roughCtx.putImageData(roughData, 0, 0);
+  return {
+    normalMap: toTexture(normalCanvas, true, false),
+    roughnessMap: toTexture(roughCanvas, true, false),
+  };
 }
