@@ -45,7 +45,7 @@ skip { next }
   print "\t\treturn"
   print "\tvar visual := packed.instantiate() as Node3D"
   print "\tif visual == null:"
-  print "\t\tpush_error(\"LEONIDA : impossible d'instancier : %s\" % asset_path)"
+  print "\t\tpush_error(\"LEONIDA : impossible de créer : %s\" % asset_path)"
   print "\t\treturn"
   print "\tvar fit := minf(size.x / source_size.x, size.z / source_size.z)"
   print "\tfit = maxf(0.1, fit * 0.96)"
