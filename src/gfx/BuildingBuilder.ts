@@ -61,19 +61,39 @@ export function addBuilding(ctx: BuildContext, lot: Lot, style: BuildingStyle, r
   const lotW = lot.x1 - lot.x0;
   const lotD = lot.z1 - lot.z0;
   if (lotW < 6 || lotD < 6) return null;
+  let record: BuildingRecord;
   switch (style) {
-    case 'artDeco':
-      return artDeco(ctx, lot, rng);
-    case 'highRise':
-      return highRise(ctx, lot, rng);
-    case 'mixedUse':
-      return mixedUse(ctx, lot, rng);
-    case 'suburban':
-      return suburban(ctx, lot, rng);
-    case 'industrial':
-      return industrial(ctx, lot, rng);
-    case 'swamp':
-      return shack(ctx, lot, rng);
+    case 'artDeco': record = artDeco(ctx, lot, rng); break;
+    case 'highRise': record = highRise(ctx, lot, rng); break;
+    case 'mixedUse': record = mixedUse(ctx, lot, rng); break;
+    case 'suburban': record = suburban(ctx, lot, rng); break;
+    case 'industrial': record = industrial(ctx, lot, rng); break;
+    case 'swamp': record = shack(ctx, lot, rng); break;
+  }
+  addStreetEntrance(ctx, record, lot.facing, rng);
+  return record;
+}
+
+/** Street-level entrance kit: recessed-looking door, glazed side lights, frame, threshold and address plaque. */
+function addStreetEntrance(ctx: BuildContext, b: BuildingRecord, facing: Facing, rng: Random): void {
+  const hw = b.w / 2;
+  const hd = b.d / 2;
+  const faceLen = facing === 'N' || facing === 'S' ? b.w : b.d;
+  const doorW = Math.min(1.7, faceLen * 0.18);
+  const doorH = Math.min(2.55, Math.max(2.05, b.h * 0.42));
+  const doorY = LOT_Y + doorH / 2;
+  const frame = rng.pick([0xc8c2b5, 0x777b80, 0x4c5058, 0x9b8c76]);
+  const glass = rng.pick([0x263e50, 0x34566a, 0x4c6575]);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, doorY, doorW, doorH, 0.10, 0x18232c, 0, 0.10);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, doorY, 0.09, doorH + 0.16, 0.12, frame, -doorW / 2 - 0.08, 0.18);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, doorY, 0.09, doorH + 0.16, 0.12, frame, doorW / 2 + 0.08, 0.18);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, LOT_Y + doorH + 0.08, doorW + 0.32, 0.14, 0.14, frame, 0, 0.18);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, doorY + 0.18, doorW * 0.72, doorH * 0.68, 0.035, glass, 0, 0.25);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, LOT_Y + 0.08, doorW + 0.8, 0.16, 1.1, 0x77736a, 0, 0.24);
+  faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, LOT_Y + doorH + 0.52, Math.min(1.0, faceLen * 0.12), 0.32, 0.08, 0x202a32, 0, 0.22);
+  // A subtle warm wall light on either side of the entry.
+  for (const side of [-1, 1]) {
+    faceBox(ctx, 'neon', b.x, b.z, hw, hd, facing, LOT_Y + 2.35, 0.12, 0.34, 0.035, 0xffd49a, side * (doorW / 2 + 0.42), 0.22);
   }
 }
 
