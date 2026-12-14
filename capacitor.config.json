@@ -1,0 +1,8 @@
+{
+  "appId": "com.leonida.openworld",
+  "appName": "LEONIDA",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
