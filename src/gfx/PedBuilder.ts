@@ -1,4 +1,4 @@
-import { CapsuleGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry } from 'three';
 
 /**
  * PedBuilder: a six-part low-poly human (head, torso, two arms, two legs) built
@@ -60,6 +60,7 @@ export const PED_PALETTES: Record<string, PedPalette> = {
   business: { skin: 0xc48b62, hair: 0x2a1c14, shirt: 0x1f1f2a, pants: 0x1a1a24, shoes: 0x101010 },
   worker: { skin: 0x8f5a3a, hair: 0x1a1210, shirt: 0xff8a1f, pants: 0x3a4a7a, shoes: 0x3a2a1a },
   cop: { skin: 0xd1a37d, hair: 0x2a1c14, shirt: 0x2b3b8f, pants: 0x1a2350, shoes: 0x0e0e0e },
+  protagonist: { skin: 0x70452f, hair: 0x171411, shirt: 0xf3f1e9, pants: 0x252a35, shoes: 0x17191d },
 };
 
 let sharedGeometries: { head: BufferGeometry; torso: BufferGeometry; arm: BufferGeometry; leg: BufferGeometry } | null = null;
@@ -85,7 +86,7 @@ function material(color: number): MeshStandardMaterial {
   return new MeshStandardMaterial({ color: new Color(color), roughness: 0.85, metalness: 0.0 });
 }
 
-export function buildPed(palette: PedPalette): PedRig {
+export function buildPed(palette: PedPalette, protagonist = false): PedRig {
   const g = pedPartGeometries();
   const d = PED_DIMS;
   const root = new Group();
@@ -104,7 +105,7 @@ export function buildPed(palette: PedPalette): PedRig {
     const pivot = new Group();
     pivot.position.set(side * (d.torso.w / 2 + d.arm.w / 2 + 0.01), d.shoulderY, 0);
     // Sleeve covers the upper 45% of the arm, bare skin the lower 55%.
-    const sleeve = new Mesh(new CapsuleGeometry((d.arm.w + 0.02) / 2, d.arm.h * 0.45 - (d.arm.w + 0.02), 4, 10), material(palette.shirt));
+    const sleeve = new Mesh(new CapsuleGeometry((d.arm.w + 0.02) / 2, d.arm.h * 0.45 - (d.arm.w + 0.02), 4, 10), material(protagonist ? palette.skin : palette.shirt));
     sleeve.position.y = -d.arm.h * 0.225;
     const skin = new Mesh(new CapsuleGeometry(d.arm.w / 2, d.arm.h * 0.55 - d.arm.w, 4, 10), material(palette.skin));
     skin.position.y = -d.arm.h * 0.725;
@@ -128,6 +129,56 @@ export function buildPed(palette: PedPalette): PedRig {
   const legL = makeLeg(-1);
   const legR = makeLeg(1);
   root.add(torso, head, armL, armR, legL, legR);
+
+  // Signature LEONIDA protagonist styling: black LA-style cap, gold chain,
+  // tattoo bands, denim seams and a hanging dark bandana. These are real meshes,
+  // attached to the animated rig rather than a texture painted onto a flat sprite.
+  if (protagonist) {
+    const capMat = material(0x111318);
+    const cap = new Mesh(new SphereGeometry(0.155, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+    cap.scale.set(1.05, 0.72, 1.08);
+    cap.position.set(0, d.head.h * 0.36, -0.005);
+    head.add(cap);
+    const brim = new Mesh(new BoxGeometry(0.30, 0.025, 0.18), capMat);
+    brim.position.set(0, d.head.h * 0.26, 0.115);
+    head.add(brim);
+    const capMark = new Mesh(new BoxGeometry(0.055, 0.035, 0.012), material(0xe9e9e9));
+    capMark.position.set(0, d.head.h * 0.37, 0.151);
+    head.add(capMark);
+
+    const chain = new Mesh(new TorusGeometry(0.145, 0.012, 6, 32), material(0xc69b45));
+    chain.position.set(0, d.hipY + d.torso.h * 0.82, 0.105);
+    chain.rotation.x = 0.06;
+    root.add(chain);
+    const pendant = new Mesh(new BoxGeometry(0.045, 0.065, 0.018), material(0xd8b45d));
+    pendant.position.set(0, d.hipY + d.torso.h * 0.62, 0.132);
+    root.add(pendant);
+
+    const tattooMat = material(0x241b19);
+    for (const side of [-1, 1]) {
+      const tattoo1 = new Mesh(new TorusGeometry(0.066, 0.006, 4, 18), tattooMat);
+      tattoo1.position.set(side * 0.285, d.shoulderY - 0.20, 0.005);
+      tattoo1.rotation.x = Math.PI / 2;
+      root.add(tattoo1);
+      const tattoo2 = new Mesh(new TorusGeometry(0.061, 0.004, 4, 18), tattooMat);
+      tattoo2.position.set(side * 0.285, d.shoulderY - 0.29, 0.005);
+      tattoo2.rotation.x = Math.PI / 2;
+      root.add(tattoo2);
+    }
+
+    const denim = material(0x171e2b);
+    const seam = new Mesh(new BoxGeometry(0.012, 0.46, 0.012), material(0x687080));
+    seam.position.set(-0.09, 0.48, 0.087);
+    root.add(seam);
+    const bandana = new Mesh(new BoxGeometry(0.13, 0.30, 0.025), denim);
+    bandana.position.set(0.16, 0.68, -0.105);
+    bandana.rotation.z = -0.18;
+    root.add(bandana);
+    const bandanaFold = new Mesh(new BoxGeometry(0.012, 0.24, 0.008), material(0x8b2930));
+    bandanaFold.position.set(0.16, 0.68, -0.088);
+    bandanaFold.rotation.z = -0.18;
+    root.add(bandanaFold);
+  }
   const meshes = [head, torso, armL.children[0] as Mesh, armR.children[0] as Mesh, legL.children[0] as Mesh, legR.children[0] as Mesh];
   for (const m of root.children) {
     m.castShadow = true;
