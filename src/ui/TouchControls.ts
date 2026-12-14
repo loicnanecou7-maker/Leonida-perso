@@ -91,10 +91,9 @@ export class TouchControls {
     makeAction({ label: 'Ⅱ', title: 'Pause', down: () => game.input.press('Escape') }, 'mobile-pause');
 
     this.root.append(this.lookZone, this.stick, actions);
-    // Keep the touch layer inside the persistent UI root. This prevents it from
-    // being detached if the page shell is rebuilt during the asynchronous boot.
-    const mount = document.getElementById('ui') ?? document.body;
-    mount.append(this.root);
+    // Keep controls outside #ui: the UI system replaces that container when
+    // switching title, pause and gameplay screens.
+    document.body.append(this.root);
 
     this.bindStick();
     this.bindLook();
