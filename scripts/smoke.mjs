@@ -242,6 +242,10 @@ async function main() {
           await new Promise((resolve) => requestAnimationFrame(() => resolve()));
         }
         const connected = graph.isConnected();
+        const overviewHeight = Math.max(320, Math.max(bounds.maxZ - bounds.minZ, (bounds.maxX - bounds.minX) / (1440 / 900)) * 1.18);
+        game.camera.setMapHeight(overviewHeight);
+        game.player.teleport({ x: (bounds.minX + bounds.maxX) / 2, y: 0, z: (bounds.minZ + bounds.maxZ) / 2 }, 0, false);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const sample = nodes.filter((n) => n.id % Math.max(1, Math.floor(nodes.length / 12)) === 0)
           .map((n) => ({ id: n.id, x: +n.position.x.toFixed(1), z: +n.position.z.toFixed(1), degree: n.edges.length }));
         return {
