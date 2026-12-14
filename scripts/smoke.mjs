@@ -176,25 +176,32 @@ async function main() {
       line(`[smoke] mobile overlay DOM ${JSON.stringify(overlayState)}`);
       if (!overlayState.connected) throw new Error('Mobile smoke: touch overlay is not connected to the document');
       const controls = page.locator('.mobile-controls');
-      await page.waitForFunction(() => {
-        const ui = document.querySelector('#ui');
-        const title = document.querySelector('.title');
-        return Boolean(ui?.classList.contains('menu-open') && title && !title.hidden);
-      }, null, { timeout: 15000 });
-      const titleVisible = await page.locator('.title-logo').isVisible();
-      if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
-      const initiallyHidden = await controls.evaluate((el) => el.hidden);
-      if (initiallyHidden) throw new Error('Mobile smoke: touch controls are hidden on a touch device');
-      // SwiftShader can stall layout/paint long enough for Playwright's actionability
-      // stability heuristic to time out. Dispatch the real button click in-page.
-      await page.locator('.title-buttons button').first().evaluate((el) => {
-        el.click();
-      });
-      await page.waitForFunction(() => {
-        const ui = document.querySelector('#ui');
-        const el = document.querySelector('.mobile-controls');
-        return Boolean(ui && !ui.classList.contains('menu-open') && el && !el.classList.contains('mobile-controls-in-menu'));
-      }, null, { timeout: 15000 });
+      if (args.skipMenu === 'true') {
+        await page.waitForFunction(() => {
+          const el = document.querySelector('.mobile-controls');
+          return Boolean(el && !el.hidden && !el.classList.contains('mobile-controls-in-menu'));
+        }, null, { timeout: 15000 });
+      } else {
+        await page.waitForFunction(() => {
+          const ui = document.querySelector('#ui');
+          const title = document.querySelector('.title');
+          return Boolean(ui?.classList.contains('menu-open') && title && !title.hidden);
+        }, null, { timeout: 15000 });
+        const titleVisible = await page.locator('.title-logo').isVisible();
+        if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
+        const initiallyHidden = await controls.evaluate((el) => el.hidden);
+        if (initiallyHidden) throw new Error('Mobile smoke: touch controls are hidden on a touch device');
+        // SwiftShader can stall layout/paint long enough for Playwright's actionability
+        // stability heuristic to time out. Dispatch the real button click in-page.
+        await page.locator('.title-buttons button').first().evaluate((el) => {
+          el.click();
+        });
+        await page.waitForFunction(() => {
+          const ui = document.querySelector('#ui');
+          const el = document.querySelector('.mobile-controls');
+          return Boolean(ui && !ui.classList.contains('menu-open') && el && !el.classList.contains('mobile-controls-in-menu'));
+        }, null, { timeout: 15000 });
+      }
       const buttonLabels = await controls.locator('button').evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim() ?? ''));
       const requiredButtons = ['FIRE', 'AIM', 'JUMP', 'RUN', 'USE', 'CAR', 'MAP', 'PHONE', 'HORN', 'LIGHTS', 'Ⅱ'];
       const missingButtons = requiredButtons.filter((label) => !buttonLabels.includes(label));
