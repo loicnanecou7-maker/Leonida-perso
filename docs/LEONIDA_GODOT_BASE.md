@@ -47,3 +47,7 @@ Les palmiers et éléments tropicaux seront ajoutés à partir de packs CC0 vér
 ## Ce qui n'est pas promis à ce stade
 
 Ce commit n'est pas un jeu final ni un APK. Il met en place une base légale et une méthode de préparation. Il ne contient pas la carte propriétaire de Flex City et ne prétend pas reproduire exactement ses fichiers, textures ou bâtiments.
+
+## Construction automatisée
+
+Le workflow .github/workflows/build-leonida-android.yml utilise l'image CI barichello/godot-ci:4.7.2, qui fournit Godot, les modèles d'export et les outils Android. Il effectue l'import, un smoke test headless de la scène monde ouvert, puis tente de produire un APK debug téléchargeable comme artefact GitHub Actions. Un APK n'est considéré comme disponible qu'après un run réussi et un artefact vérifié.
