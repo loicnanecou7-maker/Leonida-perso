@@ -50,6 +50,7 @@ interface SportsCarInstance {
   visual: SportsCarVisual;
   mixer: AnimationMixer;
   lastTime: number;
+  wheelCount: number;
 }
 
 /**
@@ -134,7 +135,7 @@ export class VehicleRenderer {
   }
 
   get detailedSportsWheelCount(): number {
-    return this.sportsInstance ? 4 : 0;
+    return this.sportsInstance?.wheelCount ?? 0;
   }
 
   get freeCount(): number {
@@ -213,7 +214,14 @@ export class VehicleRenderer {
         action.play();
       }
       this.parent.add(visual.root);
-      this.sportsInstance = { vehicleId: v.id, slot: v.slot, visual, mixer, lastTime: timeSec };
+      this.sportsInstance = {
+        vehicleId: v.id,
+        slot: v.slot,
+        visual,
+        mixer,
+        lastTime: timeSec,
+        wheelCount: v.layout.parts.filter((part) => part.kind === 'wheel').length,
+      };
     }
     const instance = this.sportsInstance;
     instance.visual.root.visible = true;
