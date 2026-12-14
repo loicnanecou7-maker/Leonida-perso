@@ -98,7 +98,13 @@ export class TouchControls {
     this.bindStick();
     this.bindLook();
     this.syncVisibility();
-    this.observer = new MutationObserver(() => this.syncVisibility());
+    this.observer = new MutationObserver(() => {
+      // Some overlay transitions rebuild the page shell. Recover if that detaches
+      // the touch layer instead of leaving mobile input silently unavailable.
+      if (!this.root.isConnected) document.body.append(this.root);
+      this.syncVisibility();
+    });
+    this.observer.observe(document.body, { childList: true });
     const ui = document.getElementById('ui');
     if (ui) this.observer.observe(ui, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
     window.addEventListener('resize', this.syncVisibility);
