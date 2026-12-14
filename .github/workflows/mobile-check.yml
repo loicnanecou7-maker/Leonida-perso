@@ -60,9 +60,9 @@ jobs:
           python - <<'PY'
           import html, re, urllib.request
           page = urllib.request.urlopen("https://willitblender.dev/assets/c6760789-fc31-46db-befc-351fe152aa27", timeout=30).read().decode("utf-8")
-          matches = re.findall(r'href=["\\']([^"\\']*model\\.glb[^"\\']*)["\\']', page, re.I)
+          matches = re.findall(r"""href=["']([^"']*model\\.glb[^"']*)["']""", page, re.I)
           if not matches:
-              matches = re.findall(r'https://[^"\\' ]+model\\.glb[^"\\' ]*', page, re.I)
+              matches = re.findall(r"""https://[^"' ]+model\\.glb[^"' ]*""", page, re.I)
           if not matches:
               raise SystemExit("Could not locate the current signed GLB download URL on the asset page")
           url = html.unescape(matches[0].replace("&amp;", "&"))
