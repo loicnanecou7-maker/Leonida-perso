@@ -5,6 +5,7 @@ import {
   plankTexture,
   roadTexture,
   sandTexture,
+  surfaceMaps,
   windowTextures,
   type SignAtlas,
   type WindowTextures,
@@ -52,7 +53,14 @@ export class CityMaterials {
         side: FrontSide,
       });
     this.walls = windowMat(this.concreteWindows, 0.9, 0.0);
+    const facadeMaps = surfaceMaps(`facade:${seed}`, 0.88);
+    this.walls.normalMap = facadeMaps.normalMap;
+    this.walls.roughnessMap = facadeMaps.roughnessMap;
+    this.walls.normalScale.set(0.42, 0.42);
     this.deco = windowMat(this.decoWindows, 0.85, 0.0);
+    this.deco.normalMap = facadeMaps.normalMap;
+    this.deco.roughnessMap = facadeMaps.roughnessMap;
+    this.deco.normalScale.set(0.3, 0.3);
     this.glass = new MeshPhysicalMaterial({
       map: this.glassWindows.map,
       emissiveMap: this.glassWindows.emissiveMap,
@@ -66,9 +74,13 @@ export class CityMaterials {
       reflectivity: 0.85,
       side: FrontSide,
     });
+    const glassMaps = surfaceMaps(`glass:${seed}`, 0.18);
+    this.glass.normalMap = glassMaps.normalMap;
+    this.glass.roughnessMap = glassMaps.roughnessMap;
+    this.glass.normalScale.set(0.08, 0.08);
 
     this.flat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 });
-    this.concrete = textured(concreteTexture(), 0.95);
+    this.concrete = textured(concreteTexture(), 0.95, surfaceMaps('concrete', 0.92));
     // Lot slabs sit 4 cm above the ground plane; offset them so distant slabs never z-fight.
     this.concrete.polygonOffset = true;
     this.concrete.polygonOffsetFactor = -1;
@@ -81,15 +93,21 @@ export class CityMaterials {
     this.signal = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     this.signs = new MeshBasicMaterial({ map: signAtlasTexture, side: DoubleSide, toneMapped: false, transparent: false });
 
-    const road = (kind: 'street' | 'avenue' | 'highway' | 'dirt' | 'bridge' | 'asphalt'): MeshStandardMaterial =>
-      new MeshStandardMaterial({
+    const road = (kind: 'street' | 'avenue' | 'highway' | 'dirt' | 'bridge' | 'asphalt'): MeshStandardMaterial => {
+      const maps = surfaceMaps(`road:${kind}`, kind === 'dirt' ? 0.98 : 0.94);
+      const material = new MeshStandardMaterial({
         map: roadTexture(kind),
+        normalMap: maps.normalMap,
+        roughnessMap: maps.roughnessMap,
         roughness: 0.95,
         metalness: 0.0,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -2,
       });
+      material.normalScale.set(0.22, 0.22);
+      return material;
+    };
     this.roads = {
       street: road('street'),
       avenue: road('avenue'),
@@ -115,6 +133,10 @@ export class CityMaterials {
   }
 
   dispose(): void {
+    for (const material of [this.walls, this.deco, this.glass, this.concrete, ...Object.values(this.roads)]) {
+      material.normalMap?.dispose();
+      material.roughnessMap?.dispose();
+    }
     for (const t of [this.concreteWindows, this.decoWindows, this.glassWindows]) {
       t.map.dispose();
       t.emissiveMap.dispose();
@@ -129,6 +151,8 @@ export class CityMaterials {
   }
 }
 
-function textured(map: Texture, roughness: number): MeshStandardMaterial {
-  return new MeshStandardMaterial({ map, vertexColors: true, roughness, metalness: 0 });
+function textured(map: Texture, roughness: number, maps?: { normalMap: Texture; roughnessMap: Texture }): MeshStandardMaterial {
+  const material = new MeshStandardMaterial({ map, vertexColors: true, roughness, metalness: 0, ...maps });
+  material.normalScale.set(0.3, 0.3);
+  return material;
 }
