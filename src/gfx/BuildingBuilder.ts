@@ -224,6 +224,20 @@ function highRise(ctx: BuildContext, lot: Lot, rng: Random): BuildingRecord {
     const antennaH = rng.range(6, 14);
     solidBox(ctx, 'flat', tx, roofY + 2.2, tz, 0.4, antennaH, 0.4, 0xbfc4cc, rng, { collide: false, topColor: 0xff3030 });
   }
+
+  // Break the monolithic tower silhouette into believable curtain-wall modules:
+  // recessed floor joints, corner fins and a subtle metal cap at every third level.
+  const towerFaceLen = lot.facing === 'N' || lot.facing === 'S' ? tw : td;
+  const bandCount = Math.floor(floors / 3);
+  for (let i = 1; i <= bandCount; i++) {
+    const y = LOT_Y + podiumH + i * FLOOR * 3;
+    if (y >= LOT_Y + podiumH + towerH - 0.8) continue;
+    faceBox(ctx, 'flat', tx, tz, tw / 2, td / 2, lot.facing, y, towerFaceLen * 0.98, 0.12, 0.16, 0x667783, 0, 0.1);
+  }
+  for (const side of [-1, 1]) {
+    faceBox(ctx, 'flat', tx, tz, tw / 2, td / 2, lot.facing, LOT_Y + podiumH + towerH / 2,
+      0.22, towerH * 0.94, 0.18, 0x71818b, side * towerFaceLen * 0.46, 0.12);
+  }
   // Entrance canopy on the street face.
   const faceLen = lot.facing === 'N' || lot.facing === 'S' ? w : d;
   faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, LOT_Y + 4.2, Math.min(faceLen * 0.4, 12), 0.25, 2.5, 0x2a2f38, 0, 1.25);
@@ -241,10 +255,19 @@ function mixedUse(ctx: BuildContext, lot: Lot, rng: Random): BuildingRecord {
   const awning = rng.pick([0xd94a4a, 0x3a7a3a, 0xf0c050, 0xffffff, 0x3a5fa0]);
   faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, LOT_Y + FLOOR + 0.15, faceLen * 0.85, 0.14, 1.3, awning, 0, 0.65);
   faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, LOT_Y + 1.1, faceLen * 0.5, 2.2, 0.08, 0x2a3a4a, 0, 0);
-  if (rng.chance(0.3) && floors > 1) {
-    // Balcony railing on the upper floor.
-    faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, LOT_Y + FLOOR * (floors - 1) + 0.5, faceLen * 0.6, 1.0, 0.1, 0x3a3a3a, 0, 1.2);
-    faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, LOT_Y + FLOOR * (floors - 1) + 0.05, faceLen * 0.6, 0.12, 1.3, shade(color, 0.85), 0, 0);
+  if (floors > 1 && rng.chance(0.72)) {
+    // Stacked shallow balconies with a concrete slab, metal top rail and individual uprights.
+    for (let floor = 2; floor <= floors; floor += 2) {
+      const y = LOT_Y + FLOOR * (floor - 1);
+      const balconyWidth = faceLen * rng.range(0.56, 0.72);
+      faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, y + 0.08, balconyWidth, 0.14, 1.05, shade(color, 0.78), 0, 0.46);
+      faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, y + 1.05, balconyWidth, 0.07, 0.07, 0x303a43, 0, 1.05);
+      const posts = Math.max(4, Math.floor(balconyWidth / 1.2));
+      for (let post = 0; post <= posts; post++) {
+        const along = -balconyWidth / 2 + (balconyWidth * post) / posts;
+        faceBox(ctx, 'flat', cx, cz, w / 2, d / 2, lot.facing, y + 0.58, 0.045, 0.92, 0.045, 0x59636b, along, 1.02);
+      }
+    }
   }
   if (rng.chance(0.4)) {
     // Mural: colored panels on a side wall.
