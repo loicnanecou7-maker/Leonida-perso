@@ -61,56 +61,87 @@ export function windowTextures(seed: string, style: 'concrete' | 'glass' | 'deco
   const { canvas: eCanvas, ctx: ectx } = makeCanvas(size, size);
   const cell = size / 4;
 
-  ctx.fillStyle = style === 'glass' ? '#c8d2e0' : '#ffffff';
+  // A restrained façade base with fine mineral variation; the window units are
+  // individually framed instead of repeating a flat black rectangle.
+  ctx.fillStyle = style === 'glass' ? '#9baebc' : '#e5e0d6';
   ctx.fillRect(0, 0, size, size);
-  if (style !== 'glass') noise(ctx, size, size, rng, 0.06, 8);
+  noise(ctx, size, size, rng, style === 'glass' ? 0.045 : 0.075, 4);
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, size, size);
 
-  const litChance = style === 'glass' ? 0.35 : style === 'deco' ? 0.5 : 0.45;
+  const litChance = style === 'glass' ? 0.34 : style === 'deco' ? 0.42 : 0.3;
   for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const x = c * cell;
+    for (let col = 0; col < 4; col++) {
+      const x = col * cell;
       const y = r * cell;
-      // Floor band line at the bottom of each cell.
-      ctx.fillStyle = style === 'glass' ? 'rgba(20,28,40,0.9)' : 'rgba(0,0,0,0.16)';
-      ctx.fillRect(x, y + cell - 6, cell, 6);
+      const insetX = style === 'glass' ? 8 : 19;
+      const insetY = style === 'glass' ? 7 : 13;
+      const ww = cell - insetX * 2;
+      const wh = cell - insetY * 2;
+
+      // Deep reveal, metal frame and a subtle sill create real façade depth.
+      ctx.fillStyle = 'rgba(13,20,27,0.42)';
+      ctx.fillRect(x + insetX - 5, y + insetY - 5, ww + 10, wh + 12);
+      ctx.fillStyle = style === 'glass' ? '#536878' : '#b7b2a8';
+      ctx.fillRect(x + insetX - 3, y + insetY - 3, ww + 6, wh + 7);
+
+      const glass = ctx.createLinearGradient(x + insetX, y + insetY, x + insetX + ww, y + insetY + wh);
       if (style === 'glass') {
-        ctx.fillStyle = '#5b6f8c';
-        ctx.fillRect(x + 4, y + 4, cell - 8, cell - 14);
-        ctx.fillStyle = 'rgba(200,220,245,0.45)';
-        ctx.fillRect(x + 4, y + 4, cell - 8, 14);
-        ctx.fillStyle = 'rgba(30,40,55,0.5)';
-        ctx.fillRect(x + cell / 2 - 2, y + 4, 4, cell - 14);
+        glass.addColorStop(0, '#142a3b');
+        glass.addColorStop(0.42, '#45677d');
+        glass.addColorStop(0.72, '#213e53');
+        glass.addColorStop(1, '#102432');
       } else {
-        const wx = x + cell * 0.3;
-        const wy = y + cell * 0.22;
-        const ww = cell * 0.4;
-        const wh = cell * 0.46;
-        ctx.fillStyle = '#26303f';
-        ctx.fillRect(wx, wy, ww, wh);
-        ctx.fillStyle = 'rgba(255,255,255,0.3)';
-        ctx.fillRect(wx, wy, ww, wh * 0.2);
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(wx - 4, wy + wh, ww + 8, 5);
-        if (style === 'deco') {
-          ctx.fillStyle = 'rgba(0,0,0,0.12)';
-          ctx.fillRect(x + cell * 0.1, y + cell * 0.08, cell * 0.05, cell * 0.85);
-          ctx.fillRect(x + cell * 0.85, y + cell * 0.08, cell * 0.05, cell * 0.85);
-        }
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(wx, wy + wh - 4, ww, 4);
-        if (rng.chance(litChance)) {
-          const warm = rng.chance(0.75);
-          ectx.fillStyle = warm ? `rgb(${255},${200 + rng.int(0, 40)},${120 + rng.int(0, 60)})` : 'rgb(190,225,255)';
-          ectx.fillRect(wx, wy, ww, wh);
-        }
-        continue;
+        glass.addColorStop(0, '#172735');
+        glass.addColorStop(0.45, '#314c5e');
+        glass.addColorStop(1, '#101d29');
       }
+      ctx.fillStyle = glass;
+      ctx.fillRect(x + insetX, y + insetY, ww, wh);
+
+      // Vertical mullions, transom and reflective sky streaks.
+      ctx.fillStyle = 'rgba(8,15,22,0.9)';
+      ctx.fillRect(x + insetX + ww * 0.49, y + insetY, 2, wh);
+      ctx.fillRect(x + insetX, y + insetY + wh * 0.72, ww, 2);
+      ctx.fillStyle = 'rgba(220,237,245,0.24)';
+      ctx.beginPath();
+      ctx.moveTo(x + insetX + 5, y + insetY + 2);
+      ctx.lineTo(x + insetX + ww * 0.33, y + insetY + 2);
+      ctx.lineTo(x + insetX + ww * 0.12, y + insetY + wh * 0.55);
+      ctx.lineTo(x + insetX + 5, y + insetY + wh * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(x + insetX + ww * 0.76, y + insetY + 3, 2, wh * 0.58);
+
+      // Random blinds or curtains prevent every apartment from looking cloned.
+      if (style !== 'glass' && rng.chance(0.32)) {
+        ctx.fillStyle = 'rgba(205,190,160,0.42)';
+        const blindY = y + insetY + wh * rng.range(0.28, 0.68);
+        for (let k = 0; k < 5; k++) ctx.fillRect(x + insetX + 3, blindY + k * 4, ww - 6, 1);
+      }
+      if (style !== 'glass' && rng.chance(0.18)) {
+        ctx.fillStyle = 'rgba(214,198,174,0.2)';
+        ctx.fillRect(x + insetX + 4, y + insetY + 4, ww * 0.18, wh - 8);
+      }
+
+      // Lit rooms glow softly, with warm interior panels rather than a flat emissive square.
       if (rng.chance(litChance)) {
-        ectx.fillStyle = rng.chance(0.5) ? 'rgb(255,220,160)' : 'rgb(170,210,255)';
-        ectx.fillRect(x + 4, y + 4, cell - 8, cell - 14);
+        const warm = rng.chance(0.72);
+        const glow = warm ? 'rgb(255,190,112)' : 'rgb(165,211,255)';
+        ectx.fillStyle = glow;
+        ectx.fillRect(x + insetX + 3, y + insetY + 3, ww - 6, wh - 6);
+        ectx.fillStyle = warm ? 'rgba(255,244,206,0.72)' : 'rgba(225,242,255,0.65)';
+        ectx.fillRect(x + insetX + 5, y + insetY + 5, (ww - 10) * 0.62, (wh - 10) * 0.34);
+        ctx.fillStyle = warm ? 'rgba(255,203,137,0.52)' : 'rgba(183,218,245,0.42)';
+        ctx.fillRect(x + insetX + 2, y + insetY + 2, ww - 4, wh - 4);
       }
+
+      // Concrete spandrel and floor seam.
+      ctx.fillStyle = style === 'glass' ? 'rgba(12,24,34,0.72)' : 'rgba(52,48,42,0.24)';
+      ctx.fillRect(x + 2, y + cell - 5, cell - 4, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(x + 3, y + cell - 7, cell - 6, 1);
     }
   }
   return { map: toTexture(canvas), emissiveMap: toTexture(eCanvas), uvScale: 12.8 };
