@@ -29,6 +29,8 @@ git submodule update --init --recursive
 
 Open `engine/SanAndreasUnity` in Unity **2020.3.26 or newer**, then open the startup scene at `Assets/Scenes/Startup.unity`.
 
+The upstream source includes a mobile touch-input implementation (`Assets/Scripts/UI/TouchInput.cs`). This confirms that touch controls exist in the source; it does **not** yet prove that the current project has been configured, built, and tested correctly on the LEONIDA target phone.
+
 For Android, follow the upstream [Android setup guide](https://github.com/in0finite/SanAndreasUnity/wiki/Running-on-Android). Android build support must be installed in Unity. A successful GitHub source import is not, by itself, a compiled or tested Android APK.
 
 ## Upstream project
@@ -39,4 +41,6 @@ For Android, follow the upstream [Android setup guide](https://github.com/in0fin
 
 ## Migration status
 
-This branch establishes the Unity engine source as a submodule. Mobile-specific LEONIDA branding, configuration, Android build automation, and device testing remain to be completed and verified.
+The Unity engine is linked as a pinned Git submodule. Its own nested dependencies are included when cloning with `--recurse-submodules`. The previous browser prototype remains preserved.
+
+Still not completed or verified: LEONIDA-specific branding and gameplay changes, Android build configuration, an installable APK, and a real-device test. The complete GTA game world also requires legitimate game data supplied by the user; those proprietary files are not included in this repository.
