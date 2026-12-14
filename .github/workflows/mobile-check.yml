@@ -1,4 +1,4 @@
-name: Mobile branch checks
+name: Mobile branch checks # includes mobile GLB optimization and two runtime smoke passes
 
 on:
   push:
