@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.7.2
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -23,6 +23,33 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Install Android export prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk-headless fontconfig unzip wget
+          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> "$GITHUB_ENV"
+          echo "/usr/lib/jvm/java-17-openjdk-amd64/bin" >> "$GITHUB_PATH"
+          test -x /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          java -version
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Install matching Godot Android export templates
+        run: |
+          VERSION="4.7.2.stable"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/$VERSION"
+          mkdir -p "$TEMPLATE_DIR" /tmp/godot-templates
+          wget -q --show-progress "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz" -O /tmp/godot-templates/templates.tpz
+          unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
+          cp -a /tmp/godot-templates/unpacked/templates/. "$TEMPLATE_DIR/"
+          test -s "$TEMPLATE_DIR/android_source.zip"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [resource]
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          EOF
 
       - name: Prepare LEONIDA project settings
         run: |
@@ -39,6 +66,7 @@ jobs:
         run: |
           godot --headless --path engine/NightDrop --export-debug Android engine/NightDrop/export/LEONIDA.apk
           test -s engine/NightDrop/export/LEONIDA.apk
+          ls -lh engine/NightDrop/export/LEONIDA.apk
 
       - name: Upload LEONIDA APK
         uses: actions/upload-artifact@v4
