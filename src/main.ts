@@ -12,6 +12,11 @@ async function boot(): Promise<void> {
   // Mount touch controls before the async world boot so mobile input is ready as soon as the game is.
   const touchControls = new TouchControls(game);
   (window as unknown as { __TOUCH_CONTROLS__?: TouchControls }).__TOUCH_CONTROLS__ = touchControls;
+  console.info('[mobile] touch controls mounted', Boolean(document.querySelector('.mobile-controls')), {
+    maxTouchPoints: navigator.maxTouchPoints,
+    width: window.innerWidth,
+    userAgent: navigator.userAgent,
+  });
   await game.start();
 }
 
