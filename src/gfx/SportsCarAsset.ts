@@ -1,39 +1,39 @@
-import { Box3, Group, Vector3, type Object3D } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import type { VehicleDims } from '../data/vehicles';
-
-export interface SportsCarWheelNode {
-  node: Object3D;
-  baseRotationY: number;
-}
 
 export interface SportsCarVisual {
   root: Group;
   model: Group;
-  wheelNodes: SportsCarWheelNode[];
 }
 
 /**
- * Converts the CC0 Spectral GT model (+X forward, Y up, Z across) into LEONIDA's
- * vehicle frame (+Z forward), scales it to the sports archetype and grounds it.
+ * Converts the CC0 Spectral GT body (+X forward, Y up, Z across) into LEONIDA's
+ * +Z-forward frame. The GLB wheel meshes are omitted from its mobile LOD;
+ * four steerable, instanced wheel assemblies are rendered by VehicleRenderer.
  */
 export function createSportsCarVisual(
   source: Group,
-  dimensions: Pick<VehicleDims, 'length' | 'width' | 'height'>,
+  dimensions: Pick<VehicleDims, 'length' | 'width' | 'height' | 'clearance'>,
 ): SportsCarVisual {
   const model = source.clone(true);
   const bounds = new Box3().setFromObject(model);
   const size = bounds.getSize(new Vector3());
   const center = bounds.getCenter(new Vector3());
-  if (size.x < 0.001 || size.y < 0.001 || size.z < 0.001) {
-    throw new Error('Sports car GLB has invalid or empty bounds');
+  const bodyHeight = dimensions.height - dimensions.clearance;
+  if (size.x < 0.001 || size.y < 0.001 || size.z < 0.001 || bodyHeight <= 0) {
+    throw new Error('Sports car GLB has invalid or empty body bounds');
   }
 
   const scaleX = dimensions.length / size.x;
-  const scaleY = dimensions.height / size.y;
+  const scaleY = bodyHeight / size.y;
   const scaleZ = dimensions.width / size.z;
   model.scale.set(scaleX, scaleY, scaleZ);
-  // Center the footprint around the physics body and put the tyre bottoms on y=0.
-  model.position.set(-center.x * scaleX, -bounds.min.y * scaleY, -center.z * scaleZ);
+  // Place the bottom of the detailed body at the archetype's suspension clearance.
+  model.position.set(
+    -center.x * scaleX,
+    dimensions.clearance - bounds.min.y * scaleY,
+    -center.z * scaleZ,
+  );
 
   const orientation = new Group();
   orientation.name = 'spectral-gt-axis-conversion';
@@ -44,18 +44,14 @@ export function createSportsCarVisual(
   root.name = 'vehicle:spectral-gt-rs';
   root.add(orientation);
 
-  const wheelNodes: SportsCarWheelNode[] = [];
   model.traverse((object) => {
     const mesh = object as typeof object & { isMesh?: boolean; castShadow?: boolean; receiveShadow?: boolean };
     if (mesh.isMesh) {
-      // A single detailed player car must not add hundreds of shadow casters on mobile.
+      // The detailed player body must not add dozens of mobile shadow casters.
       mesh.castShadow = false;
       mesh.receiveShadow = false;
     }
-    if (object.name.toLowerCase().includes('tire')) {
-      wheelNodes.push({ node: object, baseRotationY: object.rotation.y });
-    }
   });
 
-  return { root, model, wheelNodes };
+  return { root, model };
 }
