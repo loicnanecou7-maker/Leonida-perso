@@ -1,5 +1,6 @@
 import {
   CylinderGeometry,
+  SphereGeometry,
   Float32BufferAttribute,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -207,7 +208,7 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   const canopy = loftShell(d, true);
   const wheel = new CylinderGeometry(0.5, 0.5, 1, 36, 5);
   wheel.rotateZ(Math.PI / 2);
-  const detail = new CylinderGeometry(0.5, 0.5, 1, 24, 2);
+  const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
     bumper: detail, wheel, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
