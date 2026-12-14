@@ -119,7 +119,13 @@ async function main() {
   line(`[smoke] url: ${url}`);
 
   const mobile = args.mobile === 'true';
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 1,
+    isMobile: mobile,
+    hasTouch: mobile,
+    ...(mobile ? { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}),
+  });
   const page = await context.newPage();
   page.on('console', (msg) => {
     const text = msg.text();
