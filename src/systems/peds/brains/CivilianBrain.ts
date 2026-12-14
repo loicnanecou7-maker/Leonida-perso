@@ -44,6 +44,7 @@ export class CivilianBrain implements PedBrain {
   private fightTimer = 0;
   private punchTimer = 0;
   private fireTimer = 0;
+  private aggressionCheckIn = 0;
 
   constructor(readonly fightsBack = false) {}
 
@@ -64,6 +65,7 @@ export class CivilianBrain implements PedBrain {
     this.fightTimer = 0;
     this.punchTimer = 0;
     this.fireTimer = 0;
+    this.aggressionCheckIn = ctx.rng.range(C.gang.aggressionCheckMin, C.gang.aggressionCheckMax);
   }
 
   /** Stand in a loose circle chatting for `seconds`, then wander off. */
@@ -132,6 +134,19 @@ export class CivilianBrain implements PedBrain {
   }
 
   private wander(ped: IPed, ctx: PedContext, dt: number): void {
+    if (this.fightsBack) {
+      this.aggressionCheckIn -= dt;
+      if (this.aggressionCheckIn <= 0) {
+        this.aggressionCheckIn = ctx.rng.range(C.gang.aggressionCheckMin, C.gang.aggressionCheckMax);
+        const dx = ped.position.x - ctx.playerPosition.x;
+        const dz = ped.position.z - ctx.playerPosition.z;
+        if (dx * dx + dz * dz <= C.gang.aggressionRadius * C.gang.aggressionRadius && ctx.rng.chance(C.gang.aggressionChance)) {
+          this.threat.copy(ctx.playerPosition);
+          this.enterFight(ped, ctx);
+          return;
+        }
+      }
+    }
     const graph = ctx.game.world.roadGraph;
     if (!this.nav.sidewalk && !this.nav.start(graph, ped.position, ctx.rng, null)) {
       ped.stop();
