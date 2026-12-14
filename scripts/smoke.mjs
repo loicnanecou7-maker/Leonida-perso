@@ -146,6 +146,7 @@ async function main() {
     await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 90000 });
     line('[smoke] game ready');
     if (mobile) {
+      // The overlay is intentionally display:none on the title/pause screens; wait for DOM attachment, not visibility.
       await page.waitForSelector('.mobile-controls', { state: 'attached', timeout: 10000 });
       const titleVisible = await page.locator('.title-logo').isVisible();
       if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
