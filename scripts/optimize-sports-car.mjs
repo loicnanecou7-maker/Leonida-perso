@@ -1,40 +1,95 @@
-import { readFileSync, statSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, flatten, join, prune, simplify, weld } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const input = 'public/assets/vehicles/spectral-gt-rs.glb';
+const prepared = 'public/assets/vehicles/spectral-gt-rs-prepared.glb';
 const output = 'public/assets/vehicles/spectral-gt-rs-mobile.glb';
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-const document = await io.read(input);
-const root = document.getRoot();
 
-// Preserve tire nodes for live wheel spin and animation-target nodes for door clips.
-// Static mesh nodes become merge candidates; glTF Transform joins only compatible siblings.
-const animatedNodes = new Set(root.listAnimations().flatMap((animation) =>
-  animation.listChannels().map((channel) => channel.getTargetNode()),
-));
-let tireIndex = 0;
-for (const node of root.listNodes()) {
-  const name = node.getName();
-  if (name.toLowerCase().includes('tire')) {
-    node.setName(`LEONIDA_TIRE_${tireIndex++}_${name}`);
-  } else if (node.getMesh() && !animatedNodes.has(node)) {
-    node.setName('');
+function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
+  const source = readFileSync(sourcePath);
+  if (source.subarray(0, 4).toString('ascii') !== 'glTF') throw new Error('Source is not a GLB');
+  const chunks = [];
+  let offset = 12;
+  let jsonChunkIndex = -1;
+  while (offset + 8 <= source.length) {
+    const length = source.readUInt32LE(offset);
+    const type = source.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    const end = start + length;
+    if (end > source.length) throw new Error('Corrupt GLB chunk length');
+    const data = source.subarray(start, end);
+    if (type === 0x4e4f534a) {
+      const gltf = JSON.parse(data.toString('utf8').trim());
+      const animatedNodes = new Set();
+      for (const animation of gltf.animations ?? []) {
+        for (const channel of animation.channels ?? []) {
+          if (Number.isInteger(channel.target?.node)) animatedNodes.add(channel.target.node);
+        }
+      }
+      let tireIndex = 0;
+      for (let i = 0; i < (gltf.nodes ?? []).length; i++) {
+        const node = gltf.nodes[i];
+        const name = node.name ?? `node_${i}`;
+        if (name.toLowerCase().includes('tire')) {
+          node.name = `LEONIDA_TIRE_${tireIndex++}_${name}`;
+        } else if (animatedNodes.has(i)) {
+          node.name = name;
+        } else if (Number.isInteger(node.mesh)) {
+          // Unnamed static meshes can be safely joined by material.
+          node.name = '';
+        }
+      }
+      let json = Buffer.from(JSON.stringify(gltf), 'utf8');
+      const padding = (4 - (json.length % 4)) % 4;
+      if (padding) json = Buffer.concat([json, Buffer.alloc(padding, 0x20)]);
+      chunks.push({ type, data: json });
+      jsonChunkIndex = chunks.length - 1;
+    } else {
+      chunks.push({ type, data });
+    }
+    offset = end;
   }
+  if (jsonChunkIndex < 0) throw new Error('GLB JSON chunk missing');
+  const chunkBuffers = chunks.map(({ type, data }) => {
+    const header = Buffer.alloc(8);
+    header.writeUInt32LE(data.length, 0);
+    header.writeUInt32LE(type, 4);
+    return Buffer.concat([header, data]);
+  });
+  const totalLength = 12 + chunkBuffers.reduce((sum, chunk) => sum + chunk.length, 0);
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(totalLength, 8);
+  writeFileSync(preparedPath, Buffer.concat([header, ...chunkBuffers]));
+  console.info(`[asset-opt] preserved ${tireIndex} tire nodes and ${animatedNodes.size} animation targets before joining`);
 }
 
-console.info('[asset-opt] simplifying geometry and joining static meshes while preserving tire nodes');
-await document.transform(
-  dedup(),
-  flatten(),
-  weld(),
-  simplify({ simplifier: MeshoptSimplifier, ratio: 0.08, error: 0.02, lockBorder: true }),
-  join({ keepNamed: true }),
-  prune(),
-);
-await io.write(output, document);
+prepareNamedNodesForMobileJoin(input, prepared);
+
+const args = [
+  '--yes',
+  '@gltf-transform/cli@4.5.0',
+  'optimize',
+  prepared,
+  output,
+  '--flatten', 'true',
+  '--join', 'true',
+  '--join-named', 'false',
+  '--instance', 'false',
+  '--palette', 'false',
+  '--simplify-ratio', '0.08',
+  '--simplify-error', '0.02',
+  '--simplify-lock-border', 'true',
+  '--texture-compress', 'webp',
+  '--texture-size', '1024',
+  '--compress', 'false',
+];
+console.info('[asset-opt] simplifying geometry and joining unnamed static meshes');
+const result = spawnSync('npx', args, { stdio: 'inherit' });
+try { unlinkSync(prepared); } catch {}
+if (result.error) throw result.error;
+if (result.status !== 0) throw new Error(`glTF Transform exited with status ${result.status}`);
 
 const buffer = readFileSync(output);
 if (buffer.subarray(0, 4).toString('ascii') !== 'glTF') throw new Error('Optimized output is not a GLB');
