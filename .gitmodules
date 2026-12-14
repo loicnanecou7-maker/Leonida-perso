@@ -1,0 +1,3 @@
+[submodule "engine/SanAndreasUnity"]
+	path = engine/SanAndreasUnity
+	url = https://github.com/in0finite/SanAndreasUnity
