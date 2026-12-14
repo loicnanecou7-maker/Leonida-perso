@@ -32,12 +32,14 @@ function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
       for (let i = 0; i < (gltf.nodes ?? []).length; i++) {
         const node = gltf.nodes[i];
         const name = node.name ?? `node_${i}`;
-        if (name.toLowerCase().includes('tire')) {
-          node.name = `LEONIDA_TIRE_${tireIndex++}_${name}`;
+        if (name.toLowerCase().includes('tire') && Number.isInteger(node.mesh)) {
+          // The original wheel meshes are omitted from the mobile LOD. Instanced,
+          // steerable LEONIDA wheel/rim/disc/caliper geometry replaces them.
+          delete node.mesh;
+          node.name = `LEONIDA_PROCEDURAL_WHEEL_ANCHOR_${tireIndex++}`;
         } else if (animatedNodes.has(i)) {
           node.name = name;
         } else if (Number.isInteger(node.mesh)) {
-          // Unnamed static meshes can be safely joined by material.
           node.name = '';
         }
       }
@@ -64,7 +66,7 @@ function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
   header.writeUInt32LE(2, 4);
   header.writeUInt32LE(totalLength, 8);
   writeFileSync(preparedPath, Buffer.concat([header, ...chunkBuffers]));
-  console.info(`[asset-opt] preserved ${tireIndex} tire nodes and ${animationTargetCount} animation targets before joining`);
+  console.info(`[asset-opt] removed ${tireIndex} tire meshes and preserved ${animationTargetCount} animation targets before joining`);
 }
 
 prepareNamedNodesForMobileJoin(input, prepared);
@@ -87,7 +89,7 @@ const args = [
   '--texture-size', '1024',
   '--compress', 'false',
 ];
-console.info('[asset-opt] simplifying geometry and joining unnamed static meshes');
+console.info('[asset-opt] simplifying geometry and joining static body meshes');
 const result = spawnSync('npx', args, { stdio: 'inherit' });
 try { unlinkSync(prepared); } catch {}
 if (result.error) throw result.error;
