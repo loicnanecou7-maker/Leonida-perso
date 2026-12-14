@@ -9,9 +9,9 @@ export function makePalmFrondGeometry(length: number, droop: number, spread: num
   const indices: number[] = [];
   const addTriangle = (a: [number, number, number], b: [number, number, number], c: [number, number, number]): void => {
     const base = positions.length / 3;
-    positions.push(...a, ...b, ...c);
-    // Duplicate the reverse face so leaflets remain visible from either side.
-    indices.push(base, base + 1, base + 2, base + 2, base + 1, base);
+    positions.push(...a, ...b, ...c, ...c, ...b, ...a);
+    // Duplicate vertices as well as indices: sharing vertices would cancel normals.
+    indices.push(base, base + 1, base + 2, base + 3, base + 4, base + 5);
   };
 
   const yAt = (t: number): number => -droop * t * t * 0.34;
