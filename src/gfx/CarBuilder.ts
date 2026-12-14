@@ -1,6 +1,5 @@
 import {
   CylinderGeometry,
-  BufferGeometry,
   Float32BufferAttribute,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -103,16 +102,12 @@ function buildLayout(a: VehicleArchetype): CarLayout {
   const d = a.dims;
   const parts: CarPart[] = [];
   const halfL = d.length / 2;
-  const bodyH = d.bodyTop - d.clearance;
-  const cabinH = d.height - d.bodyTop;
   const cabinFront = d.cabinOffset + d.cabinLength / 2;
-  const cabinRear = d.cabinOffset - d.cabinLength / 2;
   const isPolice = a.id === 'police' || a.id === 'swat';
-  const isSports = a.id === 'sports';
 
   // One continuous shell integrates hood, cabin roof and rear deck; no stacked box body.
-  parts.push(part('body', 0, 'paint', 0, d.height / 2, 0, d.width, d.height, d.length));
-  parts.push(part('glass', 0, 'glass', 0, d.bodyTop + (d.height - d.bodyTop) * 0.48, d.cabinOffset, d.width * 0.76, (d.height - d.bodyTop) * 0.94, d.cabinLength * 0.96));
+  parts.push(part('body', 0, 'paint', 0, 0, 0, d.width, d.height, d.length));
+  parts.push(part('glass', 0, 'glass', 0, 0, 0, d.width, d.height, d.length));
 
   const bumperY = d.clearance + 0.18;
   parts.push(part('bumper', 0, 'dark', 0, bumperY, halfL - 0.1, d.width * 0.98, 0.24, 0.26));
@@ -180,7 +175,7 @@ function loftShell(d: VehicleArchetype['dims'], canopy = false): BufferGeometry 
       [-roofWidth, roofY], [-width * 0.49, shoulderY],
       [-width * 0.50, lowY + (shoulderY - lowY) * 0.48],
     ];
-    for (const [x,y] of pts) positions.push(x, y, z / d.length);
+    for (const [x,y] of pts) positions.push(x, y - 0.5, z / d.length);
   }
   for (let r = 0; r < zs.length - 1; r++) {
     for (let k = 0; k < ringCount; k++) {
@@ -233,7 +228,7 @@ export interface CarMaterials {
 export function createCarMaterials(): CarMaterials {
   return {
     paint: new MeshStandardMaterial({ roughness: 0.24, metalness: 0.62, envMapIntensity: 1.15 }),
-    glass: new MeshStandardMaterial({ roughness: 0.075, metalness: 0.82, envMapIntensity: 1.35 }),
+    glass: new MeshStandardMaterial({ roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.58, envMapIntensity: 1.35 }),
     dark: new MeshStandardMaterial({ roughness: 0.8, metalness: 0.2 }),
     rubber: new MeshStandardMaterial({ roughness: 0.95, metalness: 0.0 }),
     light: new MeshBasicMaterial({ toneMapped: false }),
