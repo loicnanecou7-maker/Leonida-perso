@@ -50,10 +50,10 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path engine/NightDrop --quit --import
 
+      - name: Smoke test the offline open world
+        run: godot --headless --path engine/NightDrop --quit-after 5
+
       - name: Export Android debug APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
           godot --headless --path engine/NightDrop --export-debug Android engine/NightDrop/export/LEONIDA.apk
           test -s engine/NightDrop/export/LEONIDA.apk
