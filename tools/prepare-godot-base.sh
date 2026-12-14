@@ -29,6 +29,14 @@ if [ -f "$PRESET" ]; then
   grep -q 'com.leonida.offline' "$PRESET"
 fi
 
+# Fail early if the Android CI image is missing any export prerequisite.
+if [[ "${CI:-}" == "true" ]]; then
+  : "${JAVA_HOME:?JAVA_HOME must be configured by the Android workflow}"
+  test -x "$JAVA_HOME/bin/java"
+  command -v sdkmanager >/dev/null
+  test -s "$HOME/.local/share/godot/export_templates/4.7.2.stable/android_source.zip"
+fi
+
 # Download and install the detailed, CC0 PBR environment assets before Godot imports the project.
 bash "$ROOT/tools/fetch-visual-assets.sh"
 bash "$ROOT/tools/apply-visual-overhaul.sh"
