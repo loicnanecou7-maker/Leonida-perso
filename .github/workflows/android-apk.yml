@@ -69,3 +69,5 @@ jobs:
           files: LEONIDA-mobile.apk
           overwrite_files: true
           make_latest: true
+
+# Rebuild on every mobile branch update.
