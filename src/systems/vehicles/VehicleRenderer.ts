@@ -12,7 +12,8 @@ import {
   type CarPart,
   type CarPartKind,
 } from '../../gfx/CarBuilder';
-import { VEHICLE_IDS, type VehicleArchetypeId } from '../../core/peers';
+import type { VehicleArchetypeId } from '../../core/peers';
+import { VEHICLE_IDS } from '../../data/vehicles';
 import { VehicleConfig } from './config';
 import { damageTier } from './VehicleFx';
 
