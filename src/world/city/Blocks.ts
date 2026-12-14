@@ -146,7 +146,7 @@ export function fillBlocks(opts: BlocksOptions): { buildings: number; records: B
       emptyLot(lot);
       return;
     }
-    if (opts.architecturalModels?.length && (lot.district.style === 'artDeco' || lot.district.style === 'mixedUse') && rng.chance(lot.district.style === 'artDeco' ? 0.78 : 0.42)) {
+    if (opts.architecturalModels?.length) {
       const model = opts.architecturalModels[rng.int(0, opts.architecturalModels.length - 1)].clone(true);
       model.name = `miami-architectural-${model.name || 'building'}`;
       const bounds = new Box3().setFromObject(model);
