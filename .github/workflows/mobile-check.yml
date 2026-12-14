@@ -53,6 +53,35 @@ jobs:
           - Authored in meters; vehicle front aligned to +X.
           - Before runtime use, normalize its axis and bounds to LEONIDA's +Z-forward vehicle coordinate system and verify its animations and wheel nodes.
           EOF
+      - name: Import the CC0 Miami Street Kit architectural models once
+        if: hashFiles('tools/import-miami-street-kit.trigger') != '' && hashFiles('public/assets/buildings/miami-street-kit.glb') == ''
+        run: |
+          mkdir -p public/assets/buildings
+          python - <<'PY'
+          import html, re, urllib.request
+          page = urllib.request.urlopen("https://willitblender.dev/assets/c6760789-fc31-46db-befc-351fe152aa27", timeout=30).read().decode("utf-8")
+          matches = re.findall(r'href=["\\']([^"\\']*model\\.glb[^"\\']*)["\\']', page, re.I)
+          if not matches:
+              matches = re.findall(r'https://[^"\\' ]+model\\.glb[^"\\' ]*', page, re.I)
+          if not matches:
+              raise SystemExit("Could not locate the current signed GLB download URL on the asset page")
+          url = html.unescape(matches[0].replace("&amp;", "&"))
+          request = urllib.request.Request(url, headers={"User-Agent": "LEONIDA-asset-import/1.0"})
+          data = urllib.request.urlopen(request, timeout=90).read()
+          if len(data) < 1_000_000 or data[:4] != b"glTF":
+              raise SystemExit(f"Invalid or incomplete GLB: {len(data)} bytes")
+          open("public/assets/buildings/miami-street-kit.glb", "wb").write(data)
+          print(f"Imported CC0 Miami Street Kit: {len(data):,} bytes")
+          PY
+          cat > public/assets/buildings/ASSETS.md <<'EOF'
+          # Architectural model assets
+
+          ## Miami Street Kit — five modular buildings
+          - Source: https://willitblender.dev/assets/c6760789-fc31-46db-befc-351fe152aa27
+          - License: CC0 1.0; free for commercial use, no attribution required.
+          - Includes five named Miami Art Deco / Little Havana / modern condo buildings with PBR weathered stucco, recessed windows, balconies, storefronts, neon and distance LODs.
+          - Model authored in real-world meters for Three.js; source page documents five building roots and collision proxies.
+          EOF
       - name: Build mobile-optimized sports car GLB once
         if: hashFiles('tools/import-spectral-gt.trigger') != '' && hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') == ''
         run: node scripts/optimize-sports-car.mjs
