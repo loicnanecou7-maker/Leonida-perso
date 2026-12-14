@@ -88,6 +88,8 @@ export class TouchControls {
     makeAction({ label: 'CAR', title: 'Entrer / sortir du véhicule', down: () => game.input.press('KeyF') });
     makeAction({ label: 'MAP', title: 'Ouvrir la carte', down: () => game.input.press('KeyM') });
     makeAction({ label: 'PHONE', title: 'Ouvrir le téléphone', down: () => game.input.press('ArrowUp') });
+    makeAction({ label: 'HORN', title: 'Klaxon du véhicule', down: () => game.input.press('KeyH') });
+    makeAction({ label: 'LIGHTS', title: 'Phares du véhicule', down: () => game.input.press('KeyL') });
     makeAction({ label: 'Ⅱ', title: 'Pause', down: () => game.input.press('Escape') }, 'mobile-pause');
 
     this.root.append(this.lookZone, this.stick, actions);
