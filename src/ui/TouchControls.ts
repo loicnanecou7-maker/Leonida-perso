@@ -36,7 +36,9 @@ export class TouchControls {
     const touchCapable =
       'ontouchstart' in window ||
       navigator.maxTouchPoints > 0 ||
-      window.matchMedia('(pointer: coarse)').matches;
+      window.matchMedia('(pointer: coarse)').matches ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      window.innerWidth <= 900;
     this.root = document.createElement('div');
     this.root.className = 'mobile-controls';
     this.root.hidden = !touchCapable;
