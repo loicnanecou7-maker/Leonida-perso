@@ -132,6 +132,7 @@ export class Props {
       const rotation = new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), direction);
       const matrix = new Matrix4().compose(crown, rotation, new Vector3(1, 1, 1));
       palm.addGeometry(leaf, matrix, i % 3 === 0 ? 0x397d35 : i % 3 === 1 ? 0x4b963d : 0x5aa548);
+      leaf.dispose(); // GeometryBatch has copied the source buffers.
     }
     const crownBase = new SphereGeometry(0.34, 10, 8);
     palm.addGeometry(crownBase, new Matrix4().makeTranslation(crown.x, crown.y, crown.z), 0x6a5938);
