@@ -1,4 +1,4 @@
-import { BoxGeometry, CapsuleGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { CapsuleGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 
 /**
  * PedBuilder: a six-part low-poly human (head, torso, two arms, two legs) built
