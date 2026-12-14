@@ -183,9 +183,11 @@ async function main() {
         const el = document.querySelector('.mobile-controls');
         return Boolean(ui && !ui.classList.contains('menu-open') && el && !el.classList.contains('mobile-controls-in-menu'));
       }, null, { timeout: 15000 });
-      const buttonCount = await controls.locator('button').count();
-      if (buttonCount < 9) throw new Error(`Mobile smoke: expected 9 touch buttons, found ${buttonCount}`);
-      line(`[smoke] mobile controls visible: ${buttonCount} buttons`);
+      const buttonLabels = await controls.locator('button').evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim() ?? ''));
+      const requiredButtons = ['FIRE', 'AIM', 'JUMP', 'RUN', 'USE', 'CAR', 'MAP', 'PHONE', 'HORN', 'LIGHTS', 'Ⅱ'];
+      const missingButtons = requiredButtons.filter((label) => !buttonLabels.includes(label));
+      if (missingButtons.length) throw new Error(`Mobile smoke: missing touch actions: ${missingButtons.join(', ')}`);
+      line(`[smoke] mobile controls visible: ${buttonLabels.length} buttons; required actions present`);
     }
     const deadline = Date.now() + seconds * 1000;
     // Autotests may take longer than --seconds; keep waiting while one is pending.
