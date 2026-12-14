@@ -15,6 +15,7 @@ import {
 } from 'three';
 import type { Random } from '../core/Random';
 import { GeometryBatch } from '../gfx/GeometryBatch';
+import { makePalmFrondGeometry } from '../gfx/PalmFrond';
 import type { CityMaterials } from '../gfx/Materials';
 import { Groups, type Physics } from '../physics/Physics';
 import type { StaticEntities, StaticEntity } from './city/StaticEntities';
@@ -127,19 +128,10 @@ export class Props {
       const droop = 0.45 + rng.range(0, 0.32);
       const length = rng.range(2.7, 3.6);
       const direction = new Vector3(Math.cos(angle), -droop, Math.sin(angle)).normalize();
-      const center = crown.clone().addScaledVector(direction, length * 0.46);
-      const leaf = new SphereGeometry(1, 10, 6);
+      const leaf = makePalmFrondGeometry(length, droop, rng.range(0.42, 0.58));
       const rotation = new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), direction);
-      const matrix = new Matrix4().compose(center, rotation, new Vector3(length * 0.58, 0.075, 0.19));
+      const matrix = new Matrix4().compose(crown, rotation, new Vector3(1, 1, 1));
       palm.addGeometry(leaf, matrix, i % 3 === 0 ? 0x397d35 : i % 3 === 1 ? 0x4b963d : 0x5aa548);
-      // Short secondary leaflets create the characteristic feathered silhouette.
-      for (const side of [-1, 1]) {
-        const leafletDir = direction.clone().add(new Vector3(-direction.z * side * 0.42, -0.08, direction.x * side * 0.42)).normalize();
-        const leafletCenter = center.clone().addScaledVector(leafletDir, length * 0.18);
-        const leaflet = new SphereGeometry(1, 7, 5);
-        const leafletMatrix = new Matrix4().compose(leafletCenter, new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), leafletDir), new Vector3(length * 0.2, 0.045, 0.095));
-        palm.addGeometry(leaflet, leafletMatrix, 0x43883a);
-      }
     }
     const crownBase = new SphereGeometry(0.34, 10, 8);
     palm.addGeometry(crownBase, new Matrix4().makeTranslation(crown.x, crown.y, crown.z), 0x6a5938);
