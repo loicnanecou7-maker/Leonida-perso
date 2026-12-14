@@ -148,16 +148,23 @@ async function main() {
     if (mobile) {
       // The overlay is intentionally display:none on the title/pause screens; wait for DOM attachment, not visibility.
       await page.waitForSelector('.mobile-controls', { state: 'attached', timeout: 10000 });
+      const controls = page.locator('.mobile-controls');
+      await page.waitForFunction(() => {
+        const ui = document.querySelector('#ui');
+        const title = document.querySelector('.title');
+        return Boolean(ui?.classList.contains('menu-open') && title && !title.hidden);
+      }, null, { timeout: 15000 });
       const titleVisible = await page.locator('.title-logo').isVisible();
       if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
-      const controls = page.locator('.mobile-controls');
       const initiallyHidden = await controls.evaluate((el) => el.hidden);
       if (initiallyHidden) throw new Error('Mobile smoke: touch controls are hidden on a touch device');
-      await page.locator('.title-buttons button').first().click();
+      const menuButton = page.locator('.title-buttons button').first();
+      await menuButton.click({ timeout: 10000 });
       await page.waitForFunction(() => {
+        const ui = document.querySelector('#ui');
         const el = document.querySelector('.mobile-controls');
-        return Boolean(el && !el.classList.contains('mobile-controls-in-menu'));
-      }, null, { timeout: 10000 });
+        return Boolean(ui && !ui.classList.contains('menu-open') && el && !el.classList.contains('mobile-controls-in-menu'));
+      }, null, { timeout: 15000 });
       const buttonCount = await controls.locator('button').count();
       if (buttonCount < 9) throw new Error(`Mobile smoke: expected 9 touch buttons, found ${buttonCount}`);
       line(`[smoke] mobile controls visible: ${buttonCount} buttons`);
