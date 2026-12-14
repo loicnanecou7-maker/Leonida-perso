@@ -1,4 +1,4 @@
-import { Group, type Mesh } from 'three';
+import { Group, Object3D, type Mesh } from 'three';
 import { Config } from '../core/Config';
 import type { Game } from '../core/Game';
 import { Random } from '../core/Random';
@@ -53,7 +53,7 @@ const SIGN_COLORS: Record<string, number> = {
  * Seeded, deterministic generation of the whole city. Everything static is merged
  * into per-chunk meshes; colliders are created directly in the physics world.
  */
-export function generateCity(game: Game, districts: Districts, landmarks: Landmarks): CityBuild {
+export function generateCity(game: Game, districts: Districts, landmarks: Landmarks, architecturalModels: Object3D[] = []): CityBuild {
   const rng = Random.fromString(Config.seed);
   const root = new Group();
   root.name = 'city';
@@ -74,7 +74,7 @@ export function generateCity(game: Game, districts: Districts, landmarks: Landma
   const props = new Props(materials, physics, entities, rng.fork('props'));
 
   const roads = buildRoads({ graph: roadGraph, batches, materials, physics, entities, parent: root, props });
-  const blocks = fillBlocks({ graph: roadGraph, batches, districts, landmarks, physics, entities, rng: rng.fork('blocks'), props, materials });
+  const blocks = fillBlocks({ graph: roadGraph, batches, districts, landmarks, physics, entities, rng: rng.fork('blocks'), props, materials, parent: root, architecturalModels });
   const marks = buildLandmarks({ landmarks, batches, physics, entities, signs, materials, parent: root, props, rng: rng.fork('landmarks') });
   const special = buildSpecialAreas({ batches, physics, entities, props, rng: rng.fork('special'), materials, parent: root, graph: roadGraph });
 
