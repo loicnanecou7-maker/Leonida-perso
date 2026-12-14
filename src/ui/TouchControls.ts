@@ -119,6 +119,15 @@ export class TouchControls {
     window.addEventListener('resize', this.syncVisibility);
   }
 
+  /** Reattach after any page-shell mutation that may have removed the overlay. */
+  ensureMounted(): void {
+    if (!this.root.isConnected) {
+      const mount = document.getElementById('ui') ?? document.body;
+      mount.append(this.root);
+    }
+    this.syncVisibility();
+  }
+
   private readonly syncVisibility = (): void => {
     if (this.root.hidden) return;
     const uiMenuOpen = document.getElementById('ui')?.classList.contains('menu-open') ?? false;
