@@ -24,6 +24,7 @@ if [ -f "$PRESET" ]; then
     -e 's|export/NightDrop.apk|export/LEONIDA.apk|g' \
     -e 's|com.nightdrop.game|com.leonida.offline|g' \
     -e 's|package/name="Night Drop"|package/name="LEONIDA"|g' \
+    -e 's|gradle_build/use_gradle_build=true|gradle_build/use_gradle_build=false|' \
     "$PRESET"
   grep -q 'com.leonida.offline' "$PRESET"
 fi
