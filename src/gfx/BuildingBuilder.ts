@@ -70,8 +70,52 @@ export function addBuilding(ctx: BuildContext, lot: Lot, style: BuildingStyle, r
     case 'industrial': record = industrial(ctx, lot, rng); break;
     case 'swamp': record = shack(ctx, lot, rng); break;
   }
+  addFacadeServiceDetails(ctx, record, lot.facing, rng);
   addStreetEntrance(ctx, record, lot.facing, rng);
   return record;
+}
+
+/** Small, varied architectural service details keep repeated shells from reading as blank blocks. */
+function addFacadeServiceDetails(ctx: BuildContext, b: BuildingRecord, facing: Facing, rng: Random): void {
+  const hw = b.w / 2;
+  const hd = b.d / 2;
+  const faceLen = facing === 'N' || facing === 'S' ? b.w : b.d;
+  const floors = Math.max(1, Math.floor(b.h / FLOOR));
+  const metal = rng.pick([0x59636b, 0x747c82, 0x41494f, 0x8b8e8d]);
+
+  // A restrained number of real projecting service units: vents, louvers and AC condensers.
+  const serviceCount = b.style === 'industrial' ? 3 : b.style === 'highRise' ? 1 : rng.int(0, 2);
+  for (let i = 0; i < serviceCount; i++) {
+    const level = b.style === 'industrial' ? 0 : rng.int(1, Math.max(1, Math.min(floors - 1, 5)));
+    const y = LOT_Y + Math.min(b.h - 1.0, Math.max(2.1, level * FLOOR + rng.range(1.0, 2.0)));
+    const along = rng.range(-faceLen * 0.34, faceLen * 0.34);
+    const width = rng.range(0.55, 1.05);
+    const height = rng.range(0.38, 0.72);
+    faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, y, width, height, 0.12, metal, along, 0.2);
+    faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, y, width * 0.68, height * 0.48, 0.025, 0x202a30, along, 0.34);
+    // Two narrow condenser grille slats, kept in the same chunk batch.
+    for (let slat = -1; slat <= 1; slat++) {
+      faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, y + slat * height * 0.22, width * 0.58, 0.025, 0.018, 0xaeb6b8, along, 0.39);
+    }
+  }
+
+  // Roof parapet/service clutter gives low and mid-rise silhouettes a finished skyline.
+  if (b.style !== 'suburban' && b.style !== 'swamp' && rng.chance(0.58)) {
+    const unitW = rng.range(1.2, Math.min(3.2, Math.max(1.3, b.w * 0.22)));
+    const unitD = rng.range(1.0, Math.min(2.8, Math.max(1.1, b.d * 0.2)));
+    const x = b.x + rng.range(-b.w * 0.28, b.w * 0.28);
+    const z = b.z + rng.range(-b.d * 0.28, b.d * 0.28);
+    solidBox(ctx, 'flat', x, LOT_Y + b.h, z, unitW, rng.range(0.45, 1.1), unitD, metal, rng, { collide: false, topColor: shade(metal, 0.72) });
+    if (rng.chance(0.55)) {
+      solidBox(ctx, 'flat', x, LOT_Y + b.h + 0.8, z, unitW * 0.7, 0.08, unitD * 0.7, 0x343b40, rng, { collide: false, topColor: 0x343b40 });
+    }
+  }
+
+  // Deep sill and lintel accents on selected shopfronts; avoids a uniform trim on every block.
+  if ((b.style === 'mixedUse' || b.style === 'artDeco') && rng.chance(0.72)) {
+    const y = LOT_Y + FLOOR + rng.range(0.08, 0.22);
+    faceBox(ctx, 'flat', b.x, b.z, hw, hd, facing, y, faceLen * rng.range(0.58, 0.88), 0.09, 0.22, rng.pick([0x8e918f, 0xb9ad98, 0x45535b]), 0, 0.14);
+  }
 }
 
 /** Street-level entrance kit: recessed-looking door, glazed side lights, frame, threshold and address plaque. */
