@@ -9,10 +9,10 @@ async function boot(): Promise<void> {
   if (!canvas) throw new Error('missing #game canvas');
   const game = new Game(canvas);
   (window as unknown as { __game: Game }).__game = game;
-  await game.start();
-  // Adds touch controls on phones/tablets without changing desktop input.
+  // Mount touch controls before the async world boot so mobile input is ready as soon as the game is.
   const touchControls = new TouchControls(game);
   (window as unknown as { __TOUCH_CONTROLS__?: TouchControls }).__TOUCH_CONTROLS__ = touchControls;
+  await game.start();
 }
 
 boot().catch((err) => {
