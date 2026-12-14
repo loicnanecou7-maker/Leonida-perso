@@ -36,6 +36,7 @@ import type {
   IWeaponsPeer,
 } from './peers';
 import { Perf } from './Perf';
+import { clampMobilePixelRatio, maxRenderPixelRatio } from './renderQuality';
 import { Save } from './Save';
 import { SystemRegistry, type GameSystem, type SystemEntry, type SystemModule } from './System';
 import { Time } from './Time';
@@ -85,7 +86,7 @@ export class Game {
     this.touchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
     // Mobile GPUs benefit more from stable frame pacing than from MSAA at full resolution.
     this.renderer = new WebGLRenderer({ canvas, antialias: !this.touchDevice, powerPreference: 'high-performance' });
-    this.currentPixelRatio = Math.min(window.devicePixelRatio || 1, this.touchDevice ? 1.35 : Config.render.maxPixelRatio);
+    this.currentPixelRatio = maxRenderPixelRatio(window.devicePixelRatio || 1, this.touchDevice, Config.render.maxPixelRatio);
     this.renderer.setPixelRatio(this.currentPixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -353,10 +354,10 @@ export class Game {
 
     let nextRatio = this.currentPixelRatio;
     if (this.lowFpsSamples >= 2) {
-      nextRatio = Math.max(0.8, this.currentPixelRatio - 0.15);
+      nextRatio = clampMobilePixelRatio(this.currentPixelRatio - 0.15, window.devicePixelRatio || 1);
       this.lowFpsSamples = 0;
     } else if (this.highFpsSamples >= 4) {
-      nextRatio = Math.min(Math.min(window.devicePixelRatio || 1, 1.35), this.currentPixelRatio + 0.1);
+      nextRatio = clampMobilePixelRatio(this.currentPixelRatio + 0.1, window.devicePixelRatio || 1);
       this.highFpsSamples = 0;
     }
 
@@ -401,7 +402,7 @@ export class Game {
     // instead of keeping a stale backing-buffer resolution.
     if (this.touchDevice) {
       const deviceRatio = window.devicePixelRatio || 1;
-      const nextRatio = Math.min(deviceRatio, 1.35);
+      const nextRatio = maxRenderPixelRatio(deviceRatio, true);
       if (Math.abs(nextRatio - this.currentPixelRatio) >= 0.04) {
         this.currentPixelRatio = nextRatio;
         this.renderer.setPixelRatio(nextRatio);
