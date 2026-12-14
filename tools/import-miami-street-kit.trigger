@@ -1,0 +1,1 @@
+Import the CC0 Miami Street Kit GLB architectural models in CI and commit the validated binary asset.
