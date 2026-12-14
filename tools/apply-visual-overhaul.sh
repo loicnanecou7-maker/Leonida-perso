@@ -79,13 +79,9 @@ skip { next }
 /^func _facade_mat\(/ { skip=0 }
 /^func _tree\(/ {
   print "func _tree(pos: Vector3) -> void:"
-  print "\tvar use_cluster := _h01(int(pos.x), int(pos.z), 77) > 0.84"
   print "\tvar asset_path := \"res://assets/leonida_visuals/palm-tree.glb\""
   print "\tvar source_height := 1.9045"
-  print "\tif use_cluster:"
-  print "\t\tasset_path = \"res://assets/leonida_visuals/palm-tree-cluster.glb\""
-  print "\t\tsource_height = 1.857"
-  print "\telif _h01(int(pos.x), int(pos.z), 78) > 0.48:"
+  print "\tif _h01(int(pos.x), int(pos.z), 78) > 0.48:"
   print "\t\tasset_path = \"res://assets/leonida_visuals/coconut-palm-tree.glb\""
   print "\t\tsource_height = 1.8854"
   print "\tvar packed := load(asset_path) as PackedScene"
