@@ -10,15 +10,17 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const document = await io.read(input);
 const root = document.getRoot();
 
-// Preserve every tire node by name for live wheel spin. Animation target nodes are
-// preserved by glTF Transform's join pass; other static nodes become merge candidates.
+// Preserve tire nodes for live wheel spin and animation-target nodes for door clips.
+// Static mesh nodes become merge candidates; glTF Transform joins only compatible siblings.
+const animatedNodes = new Set(root.listAnimations().flatMap((animation) =>
+  animation.listChannels().map((channel) => channel.getTargetNode()),
+));
 let tireIndex = 0;
 for (const node of root.listNodes()) {
-  if (!node.getMesh()) continue;
   const name = node.getName();
   if (name.toLowerCase().includes('tire')) {
     node.setName(`LEONIDA_TIRE_${tireIndex++}_${name}`);
-  } else {
+  } else if (node.getMesh() && !animatedNodes.has(node)) {
     node.setName('');
   }
 }
