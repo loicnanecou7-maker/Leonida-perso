@@ -32,4 +32,16 @@ fi
 bash "$ROOT/tools/fetch-visual-assets.sh"
 bash "$ROOT/tools/apply-visual-overhaul.sh"
 
-echo "LEONIDA : monde ouvert sélectionné, identité Android préparée et direction artistique réaliste appliquée."
+# Target the modern Vulkan Forward+ renderer and a balanced high-quality lighting profile.
+sed -i \
+  -e 's|config/features=PackedStringArray("4.7", "GL Compatibility")|config/features=PackedStringArray("4.7", "Forward Plus")|' \
+  -e 's|renderer/rendering_method="gl_compatibility"|renderer/rendering_method="forward_plus"|' \
+  -e 's|renderer/rendering_method.mobile="gl_compatibility"|renderer/rendering_method.mobile="forward_plus"|' \
+  "$GODOT_PROJECT"
+sed -i 's|var quality := GraphicsProfile.Quality.LOW|var quality := GraphicsProfile.Quality.MEDIUM|' \
+  "$PROJECT/scripts/city.gd" "$PROJECT/scripts/day_night.gd"
+
+grep -q 'renderer/rendering_method="forward_plus"' "$GODOT_PROJECT"
+grep -q 'renderer/rendering_method.mobile="forward_plus"' "$GODOT_PROJECT"
+
+echo "LEONIDA : monde ouvert sélectionné, art réaliste et rendu Vulkan Forward+ activés."
