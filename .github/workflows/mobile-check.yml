@@ -54,12 +54,15 @@ jobs:
           - Before runtime use, normalize its axis and bounds to LEONIDA's +Z-forward vehicle coordinate system and verify its animations and wheel nodes.
           EOF
       - name: Import the CC0 Miami Street Kit architectural models once
+        continue-on-error: true
         if: hashFiles('tools/import-miami-street-kit.trigger') != '' && hashFiles('public/assets/buildings/miami-street-kit.glb') == ''
         run: |
           mkdir -p public/assets/buildings
           python - <<'PY'
-          import html, re, urllib.request
-          page = urllib.request.urlopen("https://willitblender.dev/assets/c6760789-fc31-46db-befc-351fe152aa27", timeout=30).read().decode("utf-8")
+          import html, re, time, urllib.request
+          page_url = "https://willitblender.dev/assets/c6760789-fc31-46db-befc-351fe152aa27?fresh=" + str(time.time_ns())
+          page_request = urllib.request.Request(page_url, headers={"Cache-Control": "no-cache", "Pragma": "no-cache", "User-Agent": "LEONIDA-asset-import/1.0"})
+          page = urllib.request.urlopen(page_request, timeout=30).read().decode("utf-8")
           matches = re.findall(r"""href=["']([^"']*model[.]glb[^"']*)["']""", page, re.I)
           if not matches:
               matches = re.findall(r"""https://[^"' ]+model[.]glb[^"' ]*""", page, re.I)
