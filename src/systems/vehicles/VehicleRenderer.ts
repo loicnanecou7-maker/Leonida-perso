@@ -78,7 +78,7 @@ export class VehicleRenderer {
       const mesh = new InstancedMesh(geometries[kind], materialForPart(kind, this.materials), count);
       mesh.name = `vehicles:${kind}`;
       mesh.frustumCulled = false;
-      mesh.castShadow = kind === 'body' || kind === 'glass' || kind === 'roof';
+      mesh.castShadow = kind === 'bumper' || kind === 'wheel';
       mesh.receiveShadow = false;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       for (let i = 0; i < count; i++) {
