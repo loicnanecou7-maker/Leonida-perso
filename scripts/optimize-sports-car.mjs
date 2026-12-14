@@ -11,6 +11,8 @@ function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
   const chunks = [];
   let offset = 12;
   let jsonChunkIndex = -1;
+  let tireIndex = 0;
+  let animationTargetCount = 0;
   while (offset + 8 <= source.length) {
     const length = source.readUInt32LE(offset);
     const type = source.readUInt32LE(offset + 4);
@@ -26,7 +28,7 @@ function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
           if (Number.isInteger(channel.target?.node)) animatedNodes.add(channel.target.node);
         }
       }
-      let tireIndex = 0;
+      animationTargetCount = animatedNodes.size;
       for (let i = 0; i < (gltf.nodes ?? []).length; i++) {
         const node = gltf.nodes[i];
         const name = node.name ?? `node_${i}`;
@@ -62,7 +64,7 @@ function prepareNamedNodesForMobileJoin(sourcePath, preparedPath) {
   header.writeUInt32LE(2, 4);
   header.writeUInt32LE(totalLength, 8);
   writeFileSync(preparedPath, Buffer.concat([header, ...chunkBuffers]));
-  console.info(`[asset-opt] preserved ${tireIndex} tire nodes and ${animatedNodes.size} animation targets before joining`);
+  console.info(`[asset-opt] preserved ${tireIndex} tire nodes and ${animationTargetCount} animation targets before joining`);
 }
 
 prepareNamedNodesForMobileJoin(input, prepared);
