@@ -10,11 +10,13 @@ on:
       - 'package-lock.json'
       - 'vite.config.*'
       - 'tsconfig.json'
+      - 'public/assets/**'
+      - 'tools/import-spectral-gt.trigger'
       - '.github/workflows/mobile-check.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -26,9 +28,42 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Import the CC0 sports car model once
+        if: hashFiles('tools/import-spectral-gt.trigger') != '' && hashFiles('public/assets/vehicles/spectral-gt-rs.glb') == ''
+        run: |
+          mkdir -p public/assets/vehicles
+          curl --location --fail --retry 3 --output public/assets/vehicles/spectral-gt-rs.glb https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb
+          python - <<'PY'
+          from pathlib import Path
+          asset = Path("public/assets/vehicles/spectral-gt-rs.glb")
+          data = asset.read_bytes()
+          assert len(data) == 4688844, f"Unexpected GLB size: {len(data)}"
+          assert data[:4] == b"glTF", "Invalid GLB magic header"
+          print(f"Validated CC0 GLB: {len(data):,} bytes")
+          PY
+          cat > public/assets/vehicles/ASSETS.md <<'EOF'
+          # Third-party 3D assets
+
+          ## Spectral GT RS sports car
+          - Source: https://github.com/JaronKBragg7337/spectral-gt-rs
+          - License: CC0 1.0 Universal (public domain dedication; no attribution required).
+          - File: game-ready GLB, 4,688,844 bytes, embedded materials and four animation clips.
+          - Authored in meters; vehicle front aligned to +X.
+          - Before runtime use, normalize its axis and bounds to LEONIDA's +Z-forward vehicle coordinate system and verify its animations and wheel nodes.
+          EOF
       - run: npm test
       - run: npm run build
       - name: Install Chromium for real browser smoke test
         run: npx playwright install --with-deps chromium
       - name: Launch game and verify runtime in Chromium
         run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
+      - name: Commit imported CC0 model after all checks pass
+        if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
+        run: |
+          if [ -n "$(git status --porcelain -- public/assets/vehicles/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/assets/vehicles/
+            git commit -m "Import CC0 game-ready sports car model"
+            git push origin HEAD:leonida-offline-open-world
+          fi
