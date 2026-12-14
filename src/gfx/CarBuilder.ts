@@ -25,12 +25,14 @@ export type CarPartKind =
   | 'trunk'
   | 'bumper'
   | 'wheel'
+  | 'rim'
+  | 'hub'
   | 'headlight'
   | 'taillight'
   | 'lightbar'
   | 'taxiSign';
 
-export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
+export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
 
 export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'body',
@@ -40,6 +42,8 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'trunk',
   'bumper',
   'wheel',
+  'rim',
+  'hub',
   'headlight',
   'taillight',
   'lightbar',
@@ -55,6 +59,8 @@ export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   trunk: 1,
   bumper: 2,
   wheel: 4,
+  rim: 4,
+  hub: 4,
   headlight: 2,
   taillight: 2,
   lightbar: 1,
@@ -122,7 +128,11 @@ function buildLayout(a: VehicleArchetype): CarLayout {
     [d.track / 2, -d.wheelbase / 2],
   ];
   wheelPositions.forEach(([x, z], i) => {
+    const side = x < 0 ? -1 : 1;
     parts.push(part('wheel', i, 'rubber', x, wr, z, d.wheelWidth, wr * 2, wr * 2, 0, i));
+    // Exposed alloy rim and center cap sit on the camera-facing side of each wheel.
+    parts.push(part('rim', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.045, wr * 1.48, wr * 1.48, 0, i));
+    parts.push(part('hub', i, 'hub', x + side * d.wheelWidth * 0.47, wr, z, 0.035, wr * 0.56, wr * 0.56, 0, i));
   });
 
   const lightY = d.bodyTop - 0.14;
@@ -206,12 +216,16 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   const d = VEHICLES[id].dims;
   const shell = loftShell(d);
   const canopy = loftShell(d, true);
-  const wheel = new CylinderGeometry(0.5, 0.5, 1, 36, 5);
+  const wheel = new CylinderGeometry(0.5, 0.5, 1, 48, 1);
   wheel.rotateZ(Math.PI / 2);
+  const rim = new CylinderGeometry(0.5, 0.5, 1, 40, 1);
+  rim.rotateZ(Math.PI / 2);
+  const hub = new CylinderGeometry(0.5, 0.5, 1, 24, 1);
+  hub.rotateZ(Math.PI / 2);
   const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
-    bumper: detail, wheel, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
+    bumper: detail, wheel, rim, hub, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
   geometryCache.set(id, result);
   return result;
@@ -222,6 +236,8 @@ export interface CarMaterials {
   glass: MeshStandardMaterial;
   dark: MeshStandardMaterial;
   rubber: MeshStandardMaterial;
+  rim: MeshStandardMaterial;
+  hub: MeshStandardMaterial;
   /** Unlit so per-instance colour reads as emitted light day and night. */
   light: MeshBasicMaterial;
 }
@@ -232,6 +248,8 @@ export function createCarMaterials(): CarMaterials {
     glass: new MeshStandardMaterial({ roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.58, envMapIntensity: 1.35 }),
     dark: new MeshStandardMaterial({ roughness: 0.8, metalness: 0.2 }),
     rubber: new MeshStandardMaterial({ roughness: 0.95, metalness: 0.0 }),
+    rim: new MeshStandardMaterial({ roughness: 0.28, metalness: 0.82 }),
+    hub: new MeshStandardMaterial({ roughness: 0.42, metalness: 0.68 }),
     light: new MeshBasicMaterial({ toneMapped: false }),
   };
 }
@@ -244,6 +262,10 @@ export function materialForPart(kind: CarPartKind, m: CarMaterials): Material {
       return m.dark;
     case 'wheel':
       return m.rubber;
+    case 'rim':
+      return m.rim;
+    case 'hub':
+      return m.hub;
     case 'headlight':
     case 'taillight':
     case 'lightbar':
