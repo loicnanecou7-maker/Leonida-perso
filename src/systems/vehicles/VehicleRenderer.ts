@@ -133,6 +133,10 @@ export class VehicleRenderer {
     return this.sportsInstance !== null;
   }
 
+  get detailedSportsWheelCount(): number {
+    return this.sportsInstance?.visual.wheelNodes.length ?? 0;
+  }
+
   get freeCount(): number {
     return this.freeSlots.length;
   }
