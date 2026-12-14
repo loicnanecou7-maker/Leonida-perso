@@ -306,6 +306,7 @@ export class VehicleSystem implements GameSystem, IVehiclesPeer {
       return v.id;
     },
     detailedSportsActive: (): boolean => this.renderer.hasDetailedSportsInstance,
+    detailedSportsWheelCount: (): number => this.renderer.detailedSportsWheelCount,
     enterNearest: (): number | null => this.control.enterNearest()?.id ?? null,
     exit: (): void => this.control.exitCurrent(),
     explodeCurrent: (): boolean => {
