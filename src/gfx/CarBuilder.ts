@@ -28,12 +28,13 @@ export type CarPartKind =
   | 'wheel'
   | 'rim'
   | 'hub'
+  | 'spokes'
   | 'headlight'
   | 'taillight'
   | 'lightbar'
   | 'taxiSign';
 
-export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
+export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
 
 export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'body',
@@ -45,6 +46,7 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'wheel',
   'rim',
   'hub',
+  'spokes',
   'headlight',
   'taillight',
   'lightbar',
@@ -62,6 +64,7 @@ export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   wheel: 4,
   rim: 4,
   hub: 4,
+  spokes: 4,
   headlight: 2,
   taillight: 2,
   lightbar: 1,
@@ -133,6 +136,7 @@ function buildLayout(a: VehicleArchetype): CarLayout {
     parts.push(part('wheel', i, 'rubber', x, wr, z, d.wheelWidth, wr * 2, wr * 2, 0, i));
     // Exposed alloy rim and center cap sit on the camera-facing side of each wheel.
     parts.push(part('rim', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.045, wr * 1.48, wr * 1.48, 0, i));
+    parts.push(part('spokes', i, 'rim', x + side * d.wheelWidth * 0.34, wr, z, 0.035, wr * 2, wr * 2, 0, i));
     parts.push(part('hub', i, 'hub', x + side * d.wheelWidth * 0.47, wr, z, 0.035, wr * 0.56, wr * 0.56, 0, i));
   });
 
@@ -210,6 +214,37 @@ function loftShell(d: VehicleArchetype['dims'], canopy = false): BufferGeometry 
   return g;
 }
 
+/** Five alloy spokes in the wheel plane (local X is the axle). */
+function createWheelSpokes(): BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const inner = 0.14, outer = 0.36, halfWidth = 0.035;
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2 + Math.PI / 2;
+    const uy = Math.cos(angle), uz = Math.sin(angle);
+    const vy = -uz, vz = uy;
+    const corners = [
+      [uy * inner - vy * halfWidth, uz * inner - vz * halfWidth],
+      [uy * inner + vy * halfWidth, uz * inner + vz * halfWidth],
+      [uy * outer + vy * halfWidth, uz * outer + vz * halfWidth],
+      [uy * outer - vy * halfWidth, uz * outer - vz * halfWidth],
+    ];
+    const base = positions.length / 3;
+    for (const x of [-0.5, 0.5]) for (const [y, z] of corners) positions.push(x, y, z);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    indices.push(base + 4, base + 6, base + 5, base + 4, base + 7, base + 6);
+    for (let edge = 0; edge < 4; edge++) {
+      const a = base + edge, b = base + ((edge + 1) % 4), c = b + 4, d = a + 4;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /** Archetype-specific shared geometry; no box-built car body remains. */
 export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, BufferGeometry> {
   const cached = geometryCache.get(id);
@@ -223,10 +258,11 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   rim.rotateY(Math.PI / 2);
   const hub = new CylinderGeometry(0.5, 0.5, 1, 24, 1);
   hub.rotateZ(Math.PI / 2);
+  const spokes = createWheelSpokes();
   const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
-    bumper: detail, wheel, rim, hub, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
+    bumper: detail, wheel, rim, hub, spokes, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
   geometryCache.set(id, result);
   return result;
