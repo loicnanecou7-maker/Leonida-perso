@@ -2,7 +2,15 @@ name: Mobile branch checks
 
 on:
   push:
-    branches: [mobile-touch-controls]
+    branches: [mobile-touch-controls, leonida-offline-open-world]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.*'
+      - 'tsconfig.json'
+      - '.github/workflows/mobile-check.yml'
   workflow_dispatch:
 
 permissions:
