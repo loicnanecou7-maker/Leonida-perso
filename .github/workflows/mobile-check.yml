@@ -54,7 +54,6 @@ jobs:
           - Before runtime use, normalize its axis and bounds to LEONIDA's +Z-forward vehicle coordinate system and verify its animations and wheel nodes.
           EOF
       - name: Import the CC0 Miami Street Kit architectural models once
-        continue-on-error: true
         if: hashFiles('tools/import-miami-street-kit.trigger') != '' && hashFiles('public/assets/buildings/miami-street-kit.glb') == ''
         run: |
           mkdir -p public/assets/buildings
@@ -108,17 +107,17 @@ jobs:
             docs/screenshots/*.log
           if-no-files-found: warn
           retention-days: 14
-      - name: Commit imported CC0 model after all checks pass
-        if: hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') != ''
+      - name: Commit imported CC0 vehicle and Miami architecture assets after all checks pass
+        if: hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') != '' || hashFiles('public/assets/buildings/miami-street-kit.glb') != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin leonida-offline-open-world
           if git cat-file -e origin/leonida-offline-open-world:public/assets/vehicles/spectral-gt-rs-mobile.glb 2>/dev/null; then
             echo "Mobile-optimized CC0 vehicle asset already exists on the branch."
-          elif [ -n "$(git status --porcelain -- public/assets/vehicles/)" ]; then
-            git add public/assets/vehicles/
-            git commit -m "Import CC0 game-ready sports car model"
+          elif [ -n "$(git status --porcelain -- public/assets/vehicles/ public/assets/buildings/)" ]; then
+            git add public/assets/vehicles/ public/assets/buildings/
+            git commit -m "Import CC0 sports car and Miami architectural models"
             git rebase origin/leonida-offline-open-world
             git push origin HEAD:leonida-offline-open-world
           fi
