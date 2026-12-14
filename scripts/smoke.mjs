@@ -147,6 +147,12 @@ async function main() {
     line('[smoke] game ready');
     await page.waitForFunction(() => window.__SPORTS_CAR_ASSET_READY__ === true, null, { timeout: 30000 });
     line('[smoke] bundled CC0 sports car GLB loaded');
+    if (args.actions?.includes('vehicles.spawnSportsDemo')) {
+      await page.waitForFunction(() => {
+        try { return window.__game?.debug?.run('vehicles.detailedSportsActive') === true; } catch { return false; }
+      }, null, { timeout: 30000 });
+      line('[smoke] detailed player sports car renderer active');
+    }
     if (mobile) {
       // __GAME_READY__ is emitted only after boot; inspect the DOM directly instead
       // of using Playwright's visibility wait on an overlay intentionally hidden in menus.
