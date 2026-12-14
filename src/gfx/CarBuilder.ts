@@ -1,5 +1,7 @@
 import {
   CylinderGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Quaternion,
@@ -7,14 +9,12 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { VehicleArchetypeId } from '../core/peers';
 import { VEHICLES, type VehicleArchetype } from '../data/vehicles';
 
 /**
- * Shared instanced vehicle parts. Every archetype uses unit-scale rounded body panels
- * and detailed wheel cylinders placed and scaled by its
- * dimensions, so one InstancedMesh per part kind draws every car in the world.
+ * Vehicle visuals use a continuous, archetype-specific sculpted monocoque shell,
+ * with only true secondary components (glass, wheels, lamps and bumpers) instanced.
  * Local frame: origin on the ground under the car's center, +Z forward, +X right.
  */
 export type CarPartKind =
@@ -110,25 +110,9 @@ function buildLayout(a: VehicleArchetype): CarLayout {
   const isPolice = a.id === 'police' || a.id === 'swat';
   const isSports = a.id === 'sports';
 
-  parts.push(part('body', 0, 'paint', 0, d.clearance + bodyH / 2, 0, d.width, bodyH, d.length * 0.98));
-
-  // Greenhouse: dark glass box with a paint-coloured roof slab; vans/SUVs are nearly full-length.
-  const glassInset = 0.12;
-  parts.push(part('glass', 0, 'glass', 0, d.bodyTop + (cabinH - 0.08) / 2, d.cabinOffset, d.width - glassInset * 2, cabinH - 0.08, d.cabinLength));
-  parts.push(part('roof', 0, 'paint', 0, d.height - 0.04, d.cabinOffset, d.width - glassInset * 2 + 0.04, 0.08, d.cabinLength * 0.96));
-
-  // Hood: thin lid from the windshield base to the nose, sloping down toward the front.
-  const hoodLen = Math.max(0.3, halfL - cabinFront - 0.15);
-  const hoodRot = isSports ? -0.14 : -0.06;
-  parts.push(part('hood', 0, 'paint', 0, d.bodyTop + 0.03 - (Math.sin(-hoodRot) * hoodLen) / 2, cabinFront + hoodLen / 2, d.width * 0.94, 0.08, hoodLen, hoodRot));
-
-  // Trunk lid or open bed behind the cabin.
-  const trunkLen = Math.max(0.3, halfL + cabinRear - 0.15);
-  if (d.bed) {
-    parts.push(part('trunk', 0, 'dark', 0, d.bodyTop - 0.2, cabinRear - trunkLen / 2, d.width * 0.86, 0.06, trunkLen - 0.2));
-  } else {
-    parts.push(part('trunk', 0, 'paint', 0, d.bodyTop + 0.03, cabinRear - trunkLen / 2, d.width * 0.94, 0.08, trunkLen, 0.03));
-  }
+  // One continuous shell integrates hood, cabin roof and rear deck; no stacked box body.
+  parts.push(part('body', 0, 'paint', 0, d.height / 2, 0, d.width, d.height, d.length));
+  parts.push(part('glass', 0, 'glass', 0, d.bodyTop + (d.height - d.bodyTop) * 0.48, d.cabinOffset, d.width * 0.76, (d.height - d.bodyTop) * 0.94, d.cabinLength * 0.96));
 
   const bumperY = d.clearance + 0.18;
   parts.push(part('bumper', 0, 'dark', 0, bumperY, halfL - 0.1, d.width * 0.98, 0.24, 0.26));
@@ -159,37 +143,82 @@ function buildLayout(a: VehicleArchetype): CarLayout {
   return {
     archetype: a,
     parts,
-    hoodPoint: new Vector3(0, d.bodyTop + 0.1, cabinFront + hoodLen / 2),
+    hoodPoint: new Vector3(0, d.bodyTop + 0.1, cabinFront + 0.25),
     colliderHalf: new Vector3(d.width / 2, colliderH / 2, d.length / 2),
     colliderCenterY: colliderH / 2,
   };
 }
 
-let geometries: Record<CarPartKind, BufferGeometry> | null = null;
+const geometryCache = new Map<VehicleArchetypeId, Record<CarPartKind, BufferGeometry>>();
 
-/** Unit geometries shared by every car; scaled per instance. */
-export function carPartGeometries(): Record<CarPartKind, BufferGeometry> {
-  if (geometries) return geometries;
-  // Soft automotive panel radii catch highlights and avoid the toy-like sharp-box silhouette.
-  // Geometry is shared and instanced, so this adds no per-vehicle draw calls.
-  const box = new RoundedBoxGeometry(1, 1, 1, 3, 0.055);
-  // Wheel: unit cylinder whose axis is X (the axle); 32 radial segments keep tyres smooth in close view.
-  const wheel = new CylinderGeometry(0.5, 0.5, 1, 32, 4);
+/** Build a smooth continuous body shell from longitudinal loft sections. */
+function loftShell(d: VehicleArchetype['dims'], canopy = false): BufferGeometry {
+  const half = d.length / 2;
+  const rearCabin = d.cabinOffset - d.cabinLength / 2;
+  const frontCabin = d.cabinOffset + d.cabinLength / 2;
+  const zs = canopy
+    ? [rearCabin, rearCabin + d.cabinLength * 0.08, d.cabinOffset, frontCabin - d.cabinLength * 0.08, frontCabin]
+    : [-half, -half * 0.82, rearCabin, rearCabin + d.cabinLength * 0.12, d.cabinOffset, frontCabin - d.cabinLength * 0.12, frontCabin, half * 0.82, half];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const lower = canopy ? d.bodyTop + 0.015 : d.clearance;
+  const shoulder = canopy ? d.height * 0.98 : d.bodyTop;
+  const ringCount = 8;
+  for (const z of zs) {
+    const t = Math.max(0, Math.min(1, (z - rearCabin) / Math.max(0.01, frontCabin - rearCabin)));
+    const inCabin = z >= rearCabin && z <= frontCabin;
+    const taper = canopy ? 1 : Math.max(0.72, 1 - Math.abs(z) / half * 0.18);
+    const width = (canopy ? d.width * (0.34 + 0.04 * Math.sin(t * Math.PI)) : d.width * taper) / d.width;
+    const roofWidth = canopy ? width * 0.9 : (inCabin ? 0.34 + 0.08 * Math.sin(t * Math.PI) : 0.025);
+    const lowY = lower / d.height;
+    const shoulderY = shoulder / d.height;
+    const roofY = canopy ? 1 : (inCabin ? 0.985 : shoulderY + 0.025);
+    const pts = [
+      [-width * 0.42, lowY], [width * 0.42, lowY],
+      [width * 0.50, lowY + (shoulderY - lowY) * 0.48],
+      [width * 0.49, shoulderY], [roofWidth, roofY],
+      [-roofWidth, roofY], [-width * 0.49, shoulderY],
+      [-width * 0.50, lowY + (shoulderY - lowY) * 0.48],
+    ];
+    for (const [x,y] of pts) positions.push(x, y, z / d.length);
+  }
+  for (let r = 0; r < zs.length - 1; r++) {
+    for (let k = 0; k < ringCount; k++) {
+      const a = r * ringCount + k;
+      const b = r * ringCount + (k + 1) % ringCount;
+      const c = (r + 1) * ringCount + (k + 1) % ringCount;
+      const e = (r + 1) * ringCount + k;
+      indices.push(a,b,e,b,c,e);
+    }
+  }
+  for (let k = 1; k < ringCount - 1; k++) {
+    indices.push(0,k+1,k);
+    const last = (zs.length - 1) * ringCount;
+    indices.push(last,last+k,last+k+1);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Archetype-specific shared geometry; no box-built car body remains. */
+export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, BufferGeometry> {
+  const cached = geometryCache.get(id);
+  if (cached) return cached;
+  const d = VEHICLES[id].dims;
+  const shell = loftShell(d);
+  const canopy = loftShell(d, true);
+  const wheel = new CylinderGeometry(0.5, 0.5, 1, 36, 5);
   wheel.rotateZ(Math.PI / 2);
-  geometries = {
-    body: box,
-    roof: box,
-    glass: box,
-    hood: box,
-    trunk: box,
-    bumper: box,
-    wheel,
-    headlight: box,
-    taillight: box,
-    lightbar: box,
-    taxiSign: box,
+  const detail = new CylinderGeometry(0.5, 0.5, 1, 24, 2);
+  const result: Record<CarPartKind, BufferGeometry> = {
+    body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
+    bumper: detail, wheel, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
-  return geometries;
+  geometryCache.set(id, result);
+  return result;
 }
 
 export interface CarMaterials {
