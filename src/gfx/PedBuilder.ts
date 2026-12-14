@@ -115,7 +115,9 @@ export function buildPed(palette: PedPalette): PedRig {
     const pivot = new Group();
     pivot.position.set(side * (d.leg.w / 2 + 0.03), d.hipY, 0);
     const leg = new Mesh(g.leg, material(palette.pants));
-    const shoe = new Mesh(new CapsuleGeometry((d.leg.w + 0.02) / 2, 0.1, 4, 10), material(palette.shoes));
+    const shoeGeometry = new SphereGeometry(1, 12, 8);
+    shoeGeometry.scale((d.leg.w + 0.02) / 2, 0.055, (d.leg.d + 0.1) / 2);
+    const shoe = new Mesh(shoeGeometry, material(palette.shoes));
     shoe.position.set(0, -d.leg.h + 0.05, 0.03);
     pivot.add(leg, shoe);
     return pivot;
