@@ -1,0 +1,4 @@
+[submodule "engine/NightDrop"]
+	path = engine/NightDrop
+	url = https://github.com/alexbieber/GTA-mini.git
+	branch = main
