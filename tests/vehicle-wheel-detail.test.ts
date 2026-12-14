@@ -14,7 +14,7 @@ describe('vehicle wheel detail', () => {
       for (const kind of ['rim', 'hub'] as const) {
         const geometry = carPartGeometries(id)[kind];
         expect(geometry.getAttribute('position').count).toBeGreaterThan(0);
-        expect(geometry.boundingSphere).not.toBeNull();
+        expect(geometry.index?.count).toBeGreaterThan(0);
       }
     }
   });
