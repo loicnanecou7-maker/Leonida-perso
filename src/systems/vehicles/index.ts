@@ -56,9 +56,10 @@ export class VehicleSystem implements GameSystem, IVehiclesPeer {
     this.control = new PlayerControl(game, (pos, radius) => this.nearestEnterableVehicle(pos, radius));
   }
 
-  async init(): Promise<void> {
+  init(): void {
     this.renderer = new VehicleRenderer(this.game.worldRoot, C.maxVehicles);
-    await this.renderer.loadSportsAsset(`${import.meta.env.BASE_URL}assets/vehicles/spectral-gt-rs.glb`);
+    // Load the optional 4.7 MB model without blocking the game boot; procedural cars remain visible meanwhile.
+    void this.renderer.loadSportsAsset(`${import.meta.env.BASE_URL}assets/vehicles/spectral-gt-rs.glb`);
     this.offContact = this.game.events.on('physics:contactStarted', (e) => {
       if (e.a instanceof Vehicle) handleVehicleContact(this.game, e.a, e.b);
       if (e.b instanceof Vehicle) handleVehicleContact(this.game, e.b, e.a);
