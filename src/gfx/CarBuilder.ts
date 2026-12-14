@@ -2,11 +2,11 @@ import {
   CylinderGeometry,
   SphereGeometry,
   Float32BufferAttribute,
+  BufferGeometry,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Quaternion,
   Vector3,
-  type BufferGeometry,
   type Material,
 } from 'three';
 import type { VehicleArchetypeId } from '../core/peers';
