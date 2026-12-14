@@ -239,7 +239,9 @@ async function main() {
           const ground = game.physics.groundHeightAt(node.position.x, node.position.z);
           if (ground === null) groundMisses.push(node.id);
           visited.push(node.id);
-          await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+          // Yield periodically so the survey samples the whole road graph without
+          // spending one expensive SwiftShader frame on every single intersection.
+          if (visited.length % 12 === 0) await new Promise((resolve) => requestAnimationFrame(() => resolve()));
         }
         const connected = graph.isConnected();
         const overviewHeight = Math.max(320, Math.max(bounds.maxZ - bounds.minZ, (bounds.maxX - bounds.minX) / (1440 / 900)) * 1.18);
