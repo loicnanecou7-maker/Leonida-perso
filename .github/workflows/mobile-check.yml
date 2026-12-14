@@ -63,7 +63,7 @@ jobs:
       - name: Launch game and verify mobile controls in Chromium
         run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
       - name: Survey every road-network node from a top-down architect view
-        run: npm run smoke -- --name=full-map-survey --seconds=2 --width=1440 --height=900 --systems=world,player,camera --survey=true --expectRender=true
+        run: npm run smoke -- --name=full-map-survey --seconds=2 --width=1440 --height=900 --skipVehicleAsset=true --survey=true --expectRender=true
       - name: Verify the detailed player sports car in Chromium
         run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=844 --height=390 --mobile=true --skipMenu=true --expectRender=true --actions=vehicles.spawnSportsDemo
       - name: Preserve real in-game screenshots and smoke logs
