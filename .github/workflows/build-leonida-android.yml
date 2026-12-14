@@ -69,11 +69,6 @@ jobs:
       - name: Smoke test the offline open world
         run: godot --headless --path engine/NightDrop --quit-after 5
 
-      - name: Install project Android build template
-        run: |
-          godot --headless --editor --path engine/NightDrop --install-android-build-template
-          test -s engine/NightDrop/android/build/build.gradle
-
       - name: Export Android debug APK
         run: |
           godot --headless --path engine/NightDrop --export-debug Android engine/NightDrop/export/LEONIDA.apk
