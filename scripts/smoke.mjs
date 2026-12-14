@@ -152,6 +152,10 @@ async function main() {
         try { return window.__game?.debug?.run('vehicles.detailedSportsActive') === true; } catch { return false; }
       }, null, { timeout: 30000 });
       line('[smoke] detailed player sports car renderer active');
+      await page.waitForFunction(() => {
+        try { return window.__game?.debug?.run('vehicles.detailedSportsWheelCount') >= 4; } catch { return false; }
+      }, null, { timeout: 15000 });
+      line('[smoke] four or more animated wheel nodes detected');
     }
     if (mobile) {
       // __GAME_READY__ is emitted only after boot; inspect the DOM directly instead
