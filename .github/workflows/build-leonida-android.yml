@@ -4,10 +4,17 @@ on:
   push:
     branches:
       - leonida-offline-open-world
+    paths:
+      - 'tools/**'
+      - 'engine/**'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: leonida-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android-debug:
