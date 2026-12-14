@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { BoxGeometry, CapsuleGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 
 /**
  * PedBuilder: a six-part low-poly human (head, torso, two arms, two legs) built
@@ -68,13 +68,13 @@ let sharedGeometries: { head: BufferGeometry; torso: BufferGeometry; arm: Buffer
 export function pedPartGeometries(): { head: BufferGeometry; torso: BufferGeometry; arm: BufferGeometry; leg: BufferGeometry } {
   if (sharedGeometries) return sharedGeometries;
   const d = PED_DIMS;
-  const arm = new BoxGeometry(d.arm.w, d.arm.h, d.arm.d);
+  const arm = new CapsuleGeometry(d.arm.w / 2, d.arm.h - d.arm.w, 5, 10);
   arm.translate(0, -d.arm.h / 2, 0);
-  const leg = new BoxGeometry(d.leg.w, d.leg.h, d.leg.d);
+  const leg = new CapsuleGeometry(d.leg.w / 2, d.leg.h - d.leg.w, 5, 12);
   leg.translate(0, -d.leg.h / 2, 0);
   sharedGeometries = {
-    head: new BoxGeometry(d.head.w, d.head.h, d.head.d),
-    torso: new BoxGeometry(d.torso.w, d.torso.h, d.torso.d),
+    head: new SphereGeometry(d.head.w / 2, 16, 12),
+    torso: new CapsuleGeometry(d.torso.w / 2, d.torso.h - d.torso.w, 8, 16),
     arm,
     leg,
   };
@@ -96,7 +96,7 @@ export function buildPed(palette: PedPalette): PedRig {
   const head = new Mesh(g.head, material(palette.skin));
   head.position.y = d.headY;
   // Hair cap: a slightly wider, thin box on top of the head.
-  const hair = new Mesh(new BoxGeometry(d.head.w + 0.02, 0.08, d.head.d + 0.02), material(palette.hair));
+  const hair = new Mesh(new SphereGeometry(d.head.w * 0.53, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), material(palette.hair));
   hair.position.y = d.head.h / 2 - 0.02;
   head.add(hair);
 
@@ -104,9 +104,9 @@ export function buildPed(palette: PedPalette): PedRig {
     const pivot = new Group();
     pivot.position.set(side * (d.torso.w / 2 + d.arm.w / 2 + 0.01), d.shoulderY, 0);
     // Sleeve covers the upper 45% of the arm, bare skin the lower 55%.
-    const sleeve = new Mesh(new BoxGeometry(d.arm.w + 0.02, d.arm.h * 0.45, d.arm.d + 0.02), material(palette.shirt));
+    const sleeve = new Mesh(new CapsuleGeometry((d.arm.w + 0.02) / 2, d.arm.h * 0.45 - (d.arm.w + 0.02), 4, 10), material(palette.shirt));
     sleeve.position.y = -d.arm.h * 0.225;
-    const skin = new Mesh(new BoxGeometry(d.arm.w, d.arm.h * 0.55, d.arm.d), material(palette.skin));
+    const skin = new Mesh(new CapsuleGeometry(d.arm.w / 2, d.arm.h * 0.55 - d.arm.w, 4, 10), material(palette.skin));
     skin.position.y = -d.arm.h * 0.725;
     pivot.add(sleeve, skin);
     return pivot;
@@ -115,7 +115,7 @@ export function buildPed(palette: PedPalette): PedRig {
     const pivot = new Group();
     pivot.position.set(side * (d.leg.w / 2 + 0.03), d.hipY, 0);
     const leg = new Mesh(g.leg, material(palette.pants));
-    const shoe = new Mesh(new BoxGeometry(d.leg.w + 0.02, 0.1, d.leg.d + 0.1), material(palette.shoes));
+    const shoe = new Mesh(new CapsuleGeometry((d.leg.w + 0.02) / 2, 0.1, 4, 10), material(palette.shoes));
     shoe.position.set(0, -d.leg.h + 0.05, 0.03);
     pivot.add(leg, shoe);
     return pivot;

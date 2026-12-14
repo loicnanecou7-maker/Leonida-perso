@@ -126,6 +126,23 @@ export function roadTexture(kind: RoadKind | 'asphalt'): Texture {
   ctx.fillStyle = isDirt ? '#6f5a3c' : '#3a3a3d';
   ctx.fillRect(0, 0, w, h);
   noise(ctx, w, h, rng, isDirt ? 0.14 : 0.09, 4);
+  if (!isDirt) {
+    // Fine aggregate, faint longitudinal tire polish and irregular asphalt repairs.
+    for (let i = 0; i < 95; i++) {
+      const x = rng.range(0, w), y = rng.range(0, h);
+      ctx.fillStyle = rng.chance(0.5) ? 'rgba(12,13,15,0.12)' : 'rgba(205,205,198,0.08)';
+      ctx.beginPath(); ctx.ellipse(x, y, rng.range(1, 9), rng.range(1, 4), rng.range(-0.4, 0.4), 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = rng.range(0, w), y = rng.range(0, h);
+      ctx.strokeStyle = 'rgba(18,19,21,0.22)'; ctx.lineWidth = rng.range(1, 2.5);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(-22, 22), y + rng.range(10, 55)); ctx.stroke();
+    }
+    if (kind === 'street' || kind === 'avenue') {
+      ctx.fillStyle = 'rgba(25,25,26,0.10)';
+      ctx.fillRect(0, h * 0.46, w, h * 0.08);
+    }
+  }
   if (isDirt) {
     ctx.fillStyle = 'rgba(40,30,18,0.28)';
     ctx.fillRect(w * 0.28, 0, w * 0.1, h);
@@ -180,6 +197,13 @@ export function concreteTexture(): Texture {
   ctx.fillStyle = 'rgba(0,0,0,0.12)';
   ctx.fillRect(0, 126, 256, 3);
   ctx.fillRect(126, 0, 3, 256);
+  // Hairline wear, pores and subtle discoloration around slab joints.
+  for (let i = 0; i < 36; i++) {
+    const x = rng.range(0, 256), y = rng.range(0, 256);
+    ctx.strokeStyle = 'rgba(75,75,72,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(-12, 12), y + rng.range(-8, 8)); ctx.stroke();
+  }
   return toTexture(canvas);
 }
 
@@ -189,6 +213,13 @@ export function grassTexture(): Texture {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, 256, 256);
   noise(ctx, 256, 256, rng, 0.12, 6);
+  // Tiny grass blades and dry seed heads, kept in a tileable procedural atlas.
+  for (let i = 0; i < 420; i++) {
+    const x = rng.range(0, 256), y = rng.range(0, 256);
+    ctx.strokeStyle = rng.chance(0.5) ? 'rgba(45,82,30,0.18)' : 'rgba(190,178,105,0.14)';
+    ctx.lineWidth = rng.range(0.5, 1.2);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rng.range(-2, 2), y - rng.range(2, 8)); ctx.stroke();
+  }
   return toTexture(canvas);
 }
 

@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   Color,
+  SphereGeometry,
   CylinderGeometry,
   DynamicDrawUsage,
   Group,
@@ -107,21 +108,42 @@ export class Props {
     this.define('trafficPole', { geometry: tl.build(), material: flat, collider: { hx: 0.12, hy: 2.6, hz: 0.12, cy: 2.6 }, entity: E.metalProp, castShadow: true });
     this.define('signalLamp', { geometry: new BoxGeometry(0.22, 0.22, 0.06), material: this.materials.signal, entity: E.metalProp, castShadow: false });
 
-    // Palm: tapered trunk with a slight lean and six fronds.
+    // Tropical palm: subtly curved, ringed trunk, layered feather-like elliptical fronds.
     const palm = new GeometryBatch();
-    palm.addGeometry(new CylinderGeometry(0.16, 0.3, 7.5, 6), new Matrix4().makeTranslation(0, 3.75, 0), 0x8a6a45);
-    const frond = new BoxGeometry(3.0, 0.08, 0.7);
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2 + rng.range(-0.2, 0.2);
-      const m = new Matrix4().compose(
-        new Vector3(Math.cos(a) * 1.3, 7.4 - 0.25 * (i % 2), Math.sin(a) * 1.3),
-        new Quaternion().setFromAxisAngle(UP, -a).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -0.45 - 0.15 * (i % 3))),
-        new Vector3(1, 1, 1),
-      );
-      palm.addGeometry(frond, m, i % 2 ? 0x3f8f3a : 0x4fa845);
+    for (let segment = 0; segment < 8; segment++) {
+      const t = segment / 8;
+      const radius = 0.29 - t * 0.13;
+      const leanX = t * 0.22;
+      const leanZ = t * 0.08;
+      const h = 1.0;
+      const trunk = new CylinderGeometry(radius * 0.92, radius, h + 0.03, 12, 1);
+      palm.addGeometry(trunk, new Matrix4().makeTranslation(leanX, segment * h + h / 2, leanZ), segment % 2 ? 0x806044 : 0x98724e);
+      const ring = new CylinderGeometry(radius * 1.02, radius * 1.02, 0.035, 12);
+      palm.addGeometry(ring, new Matrix4().makeTranslation(leanX, segment * h + 0.08, leanZ), 0x5d4938);
     }
-    palm.addGeometry(new CylinderGeometry(0.25, 0.25, 0.5, 6), new Matrix4().makeTranslation(0, 7.35, 0), 0x5a4a2a);
-    this.define('palm', { geometry: palm.build(), material: flat, collider: { hx: 0.28, hy: 3.6, hz: 0.28, cy: 3.6 }, entity: E.wood, castShadow: true });
+    const crown = new Vector3(0.22, 8.0, 0.08);
+    for (let i = 0; i < 11; i++) {
+      const angle = (i / 11) * Math.PI * 2 + rng.range(-0.12, 0.12);
+      const droop = 0.45 + rng.range(0, 0.32);
+      const length = rng.range(2.7, 3.6);
+      const direction = new Vector3(Math.cos(angle), -droop, Math.sin(angle)).normalize();
+      const center = crown.clone().addScaledVector(direction, length * 0.46);
+      const leaf = new SphereGeometry(1, 10, 6);
+      const rotation = new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), direction);
+      const matrix = new Matrix4().compose(center, rotation, new Vector3(length * 0.58, 0.075, 0.19));
+      palm.addGeometry(leaf, matrix, i % 3 === 0 ? 0x397d35 : i % 3 === 1 ? 0x4b963d : 0x5aa548);
+      // Short secondary leaflets create the characteristic feathered silhouette.
+      for (const side of [-1, 1]) {
+        const leafletDir = direction.clone().add(new Vector3(-direction.z * side * 0.42, -0.08, direction.x * side * 0.42)).normalize();
+        const leafletCenter = center.clone().addScaledVector(leafletDir, length * 0.18);
+        const leaflet = new SphereGeometry(1, 7, 5);
+        const leafletMatrix = new Matrix4().compose(leafletCenter, new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), leafletDir), new Vector3(length * 0.2, 0.045, 0.095));
+        palm.addGeometry(leaflet, leafletMatrix, 0x43883a);
+      }
+    }
+    const crownBase = new SphereGeometry(0.34, 10, 8);
+    palm.addGeometry(crownBase, new Matrix4().makeTranslation(crown.x, crown.y, crown.z), 0x6a5938);
+    this.define('palm', { geometry: palm.build(), material: flat, collider: { hx: 0.34, hy: 4.0, hz: 0.34, cy: 4.0 }, entity: E.wood, castShadow: true });
 
     const bench = new GeometryBatch();
     bench.addBox(0, 0.45, 0, 1.8, 0.08, 0.5, 0x7a5a3a);
