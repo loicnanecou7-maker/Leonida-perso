@@ -68,13 +68,13 @@ jobs:
       - name: Verify the detailed player sports car in Chromium
         run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=844 --height=390 --mobile=true --skipMenu=true --expectRender=true --actions=vehicles.spawnSportsDemo --screenshot=false
       - name: Commit imported CC0 model after all checks pass
-        if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
+        if: hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin leonida-offline-open-world
-          if git cat-file -e origin/leonida-offline-open-world:public/assets/vehicles/spectral-gt-rs.glb 2>/dev/null; then
-            echo "CC0 vehicle asset already exists on the branch."
+          if git cat-file -e origin/leonida-offline-open-world:public/assets/vehicles/spectral-gt-rs-mobile.glb 2>/dev/null; then
+            echo "Mobile-optimized CC0 vehicle asset already exists on the branch."
           elif [ -n "$(git status --porcelain -- public/assets/vehicles/)" ]; then
             git add public/assets/vehicles/
             git commit -m "Import CC0 game-ready sports car model"
