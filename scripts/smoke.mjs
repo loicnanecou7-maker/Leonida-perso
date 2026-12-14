@@ -146,16 +146,23 @@ async function main() {
     await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 90000 });
     line('[smoke] game ready');
     if (mobile) {
-      // The overlay is intentionally display:none on title/pause screens.
-      // Check DOM presence directly so Playwright visibility heuristics cannot block this step.
-      await page.waitForFunction(
-        () => {
-          const el = document.querySelector('.mobile-controls');
-          return Boolean(el && el.isConnected);
-        },
-        null,
-        { timeout: 15000 },
-      );
+      // __GAME_READY__ is emitted only after boot; inspect the DOM directly instead
+      // of using Playwright's visibility wait on an overlay intentionally hidden in menus.
+      const overlayState = await page.evaluate(() => {
+        const el = document.querySelector('.mobile-controls');
+        const ui = document.querySelector('#ui');
+        return {
+          present: Boolean(el),
+          connected: Boolean(el?.isConnected),
+          hidden: el instanceof HTMLElement ? el.hidden : null,
+          parent: el?.parentElement?.id ?? el?.parentElement?.className ?? null,
+          uiPresent: Boolean(ui),
+          menuOpen: Boolean(ui?.classList.contains('menu-open')),
+          touchInstance: Boolean(window.__TOUCH_CONTROLS__),
+        };
+      });
+      line(`[smoke] mobile overlay DOM ${JSON.stringify(overlayState)}`);
+      if (!overlayState.connected) throw new Error('Mobile smoke: touch overlay is not connected to the document');
       const controls = page.locator('.mobile-controls');
       await page.waitForFunction(() => {
         const ui = document.querySelector('#ui');
