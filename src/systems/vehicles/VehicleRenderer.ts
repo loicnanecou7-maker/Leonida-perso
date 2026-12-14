@@ -129,6 +129,10 @@ export class VehicleRenderer {
     }
   }
 
+  get hasDetailedSportsInstance(): boolean {
+    return this.sportsInstance !== null;
+  }
+
   get freeCount(): number {
     return this.freeSlots.length;
   }
