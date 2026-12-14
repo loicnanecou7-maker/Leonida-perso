@@ -134,7 +134,7 @@ export class VehicleRenderer {
   }
 
   get detailedSportsWheelCount(): number {
-    return this.sportsInstance?.visual.wheelNodes.length ?? 0;
+    return this.sportsInstance ? 4 : 0;
   }
 
   get freeCount(): number {
@@ -171,7 +171,7 @@ export class VehicleRenderer {
     if (slot < 0) return;
     if (v.playerDriven && v.archetypeId === 'sports' && this.sportsAsset) {
       this.hide(slot);
-      this.writeDetailedSportsCar(v, timeSec);
+      this.writeDetailedSportsCar(v, night01, timeSec);
       return;
     }
     if (this.sportsInstance?.vehicleId === v.id) this.releaseSportsInstance();
@@ -197,7 +197,7 @@ export class VehicleRenderer {
     if (!(presentMask & 2)) (this.meshes.get('taxiSign') as InstancedMesh).setMatrixAt(slot, ZERO_MATRIX);
   }
 
-  private writeDetailedSportsCar(v: Vehicle, timeSec: number): void {
+  private writeDetailedSportsCar(v: Vehicle, night01: number, timeSec: number): void {
     const asset = this.sportsAsset;
     if (!asset) return;
     if (!this.sportsInstance || this.sportsInstance.vehicleId !== v.id || this.sportsInstance.slot !== v.slot) {
@@ -222,9 +222,28 @@ export class VehicleRenderer {
     const delta = Math.max(0, Math.min(0.1, timeSec - instance.lastTime));
     instance.lastTime = timeSec;
     instance.mixer.update(delta);
-    for (const wheel of instance.visual.wheelNodes) {
-      wheel.node.rotation.y = wheel.baseRotationY + v.wheelSpin;
+    this.writeSportsWheels(v, night01, timeSec);
+  }
+
+  private writeSportsWheels(v: Vehicle, night01: number, timeSec: number): void {
+    const wrecked = v.state.wrecked;
+    const lightsOn = v.state.lightsOn && !wrecked;
+    const braking = !wrecked && v.hasController && v.controls.brake > 0.1 && v.state.forwardSpeed > 0.3;
+    const sirenRed = v.state.sirenOn && (timeSec % VehicleConfig.lights.sirenFlashPeriod) * 2 < VehicleConfig.lights.sirenFlashPeriod;
+    for (const part of v.layout.parts) {
+      if (
+        part.kind === 'wheel' ||
+        part.kind === 'rim' ||
+        part.kind === 'hub' ||
+        part.kind === 'spokes' ||
+        part.kind === 'brakeDisc' ||
+        part.kind === 'brakeCaliper'
+      ) {
+        this.writePart(v, v.slot, part, night01, lightsOn, braking, sirenRed, wrecked);
+      }
     }
+    // Mark the instanced slot visible so hide() clears these wheel assemblies on the next cull.
+    this.shown[v.slot] = true;
   }
 
   private releaseSportsInstance(): void {
