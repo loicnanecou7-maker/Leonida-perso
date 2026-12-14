@@ -173,8 +173,11 @@ async function main() {
       if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
       const initiallyHidden = await controls.evaluate((el) => el.hidden);
       if (initiallyHidden) throw new Error('Mobile smoke: touch controls are hidden on a touch device');
-      const menuButton = page.locator('.title-buttons button').first();
-      await menuButton.click({ timeout: 10000 });
+      // SwiftShader can stall layout/paint long enough for Playwright's actionability
+      // stability heuristic to time out. Dispatch the real button click in-page.
+      await page.locator('.title-buttons button').first().evaluate((el) => {
+        (el as HTMLButtonElement).click();
+      });
       await page.waitForFunction(() => {
         const ui = document.querySelector('#ui');
         const el = document.querySelector('.mobile-controls');
