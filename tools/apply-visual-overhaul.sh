@@ -5,11 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CITY="$ROOT/engine/NightDrop/scripts/city.gd"
 test -f "$CITY" || { echo "city.gd introuvable" >&2; exit 1; }
 
-if grep -q "LEONIDA_REALISTIC_VISUAL_OVERHAUL" "$CITY"; then
-  echo "Le remplacement visuel LEONIDA est déjà appliqué."
-  exit 0
-fi
-
+if ! grep -q "LEONIDA_REALISTIC_VISUAL_OVERHAUL" "$CITY"; then
 tmp="$(mktemp)"
 awk '
 /^func _city_block\(/ {
@@ -125,7 +121,38 @@ if ! grep -q "LEONIDA_REALISTIC_VISUAL_OVERHAUL" "$tmp"; then
   exit 1
 fi
 mv "$tmp" "$CITY"
+fi
+
+MODELS="$ROOT/engine/NightDrop/scripts/models.gd"
+test -f "$MODELS" || { echo "models.gd introuvable" >&2; exit 1; }
+if ! grep -q "LEONIDA_REALISTIC_NPCS" "$MODELS"; then
+  tmp_models="$(mktemp)"
+  awk '
+  /^static func instance_person\(/ {
+    print "static func instance_person(skin_path: String) -> Dictionary:"
+    print "\tif skin_path == officer_skin():"
+    print "\t\treturn _instance_kenney_person(skin_path)"
+    print "\tvar real_path := REAL_WOMAN if randi() % 2 == 0 else REAL_MAN"
+    print "\treturn _instance_real_person(real_path)"
+    print "\t# LEONIDA_REALISTIC_NPCS"
+    print ""
+    skip=1
+    next
+  }
+  /^static func play_move\(/ { skip=0 }
+  skip { next }
+  { print }
+  ' "$MODELS" > "$tmp_models"
+  if ! grep -q "LEONIDA_REALISTIC_NPCS" "$tmp_models"; then
+    echo "Le remplacement des personnages n'a pas trouvé la fonction attendue." >&2
+    rm -f "$tmp_models"
+    exit 1
+  fi
+  mv "$tmp_models" "$MODELS"
+fi
+
 grep -q '^func _city_block' "$CITY"
 grep -q 'LEONIDA_RealisticBuilding' "$CITY"
 grep -q 'LEONIDA_RealisticPalm' "$CITY"
-echo "LEONIDA : bâtiments et palmiers cubiques remplacés par des modèles 3D PBR."
+grep -q 'LEONIDA_REALISTIC_NPCS' "$MODELS"
+echo "LEONIDA : bâtiments, palmiers et civils réalistes intégrés."
