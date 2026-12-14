@@ -218,6 +218,48 @@ async function main() {
         break;
       }
     }
+    if (args.survey === 'true') {
+      const survey = await page.evaluate(async () => {
+        const game = window.__game;
+        const graph = game.world.roadGraph;
+        const nodes = graph.nodes;
+        const bounds = nodes.reduce((b, n) => ({
+          minX: Math.min(b.minX, n.position.x), maxX: Math.max(b.maxX, n.position.x),
+          minZ: Math.min(b.minZ, n.position.z), maxZ: Math.max(b.maxZ, n.position.z),
+        }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+        const groundMisses = [];
+        const visited = [];
+        game.camera.setMode('map');
+        for (const node of nodes) {
+          game.player.teleport({ x: node.position.x, y: node.position.y, z: node.position.z }, 0, false);
+          const ground = game.physics.groundHeightAt(node.position.x, node.position.z);
+          if (ground === null) groundMisses.push(node.id);
+          visited.push(node.id);
+          await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        }
+        const connected = graph.isConnected();
+        const sample = nodes.filter((n) => n.id % Math.max(1, Math.floor(nodes.length / 12)) === 0)
+          .map((n) => ({ id: n.id, x: +n.position.x.toFixed(1), z: +n.position.z.toFixed(1), degree: n.edges.length }));
+        return {
+          nodeCount: nodes.length, edgeCount: graph.edges.length, laneCount: graph.lanes.length,
+          sidewalkCount: graph.sidewalks.length, crosswalkCount: graph.crosswalks.length,
+          parkingCount: graph.parkingSpots.length, connected, visitedNodes: visited.length,
+          groundMisses, bounds, sample,
+          districts: [...new Set(nodes.map((n) => game.world.districtAt({ x: n.position.x, z: n.position.z })?.id ?? 'unassigned'))],
+          landmarks: game.world.landmarks.list.length,
+        };
+      });
+      line(`[survey] complete road-network top-down traversal ${JSON.stringify(survey)}`);
+      if (!survey.connected) throw new Error('Map survey: road network is disconnected');
+      if (survey.visitedNodes !== survey.nodeCount) throw new Error(`Map survey: visited ${survey.visitedNodes}/${survey.nodeCount} nodes`);
+      if (survey.groundMisses.length) throw new Error(`Map survey: missing ground at nodes ${survey.groundMisses.slice(0, 12).join(',')}`);
+      await page.screenshot({ path: resolve(outDir, `${name}-topdown-survey.png`), timeout: 120000, animations: 'disabled', caret: 'hide' });
+      line(`[survey] top-down map capture docs/screenshots/${name}-topdown-survey.png`);
+      await page.evaluate(() => {
+        window.__game.camera.restoreMode();
+        window.__game.camera.snap();
+      });
+    }
     const perf = await page.evaluate(() => window.__game.perf.toJSON());
     line(`[smoke] perf ${JSON.stringify(perf)}`);
     if (args.expectRender === 'true' && (!(perf.drawCalls > 0) || !(perf.triangles > 0))) {
