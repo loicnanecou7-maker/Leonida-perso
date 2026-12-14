@@ -1,5 +1,6 @@
 import {
   CylinderGeometry,
+  BoxGeometry,
   SphereGeometry,
   TorusGeometry,
   Float32BufferAttribute,
@@ -32,12 +33,16 @@ export type CarPartKind =
   | 'brakeDisc'
   | 'brakeCaliper'
   | 'windowPillar'
+  | 'sideMirror'
+  | 'doorHandle'
+  | 'grille'
+  | 'exhaust'
   | 'headlight'
   | 'taillight'
   | 'lightbar'
   | 'taxiSign';
 
-export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'brakeDisc' | 'brakeCaliper' | 'windowPillar' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
+export type CarColorRole = 'paint' | 'glass' | 'dark' | 'rubber' | 'rim' | 'hub' | 'spokes' | 'brakeDisc' | 'brakeCaliper' | 'windowPillar' | 'sideMirror' | 'doorHandle' | 'grille' | 'exhaust' | 'headlight' | 'taillight' | 'lightbar' | 'taxi';
 
 export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'body',
@@ -53,6 +58,10 @@ export const CAR_PART_KINDS: readonly CarPartKind[] = [
   'brakeDisc',
   'brakeCaliper',
   'windowPillar',
+  'sideMirror',
+  'doorHandle',
+  'grille',
+  'exhaust',
   'headlight',
   'taillight',
   'lightbar',
@@ -74,6 +83,10 @@ export const CAR_PART_INSTANCES: Record<CarPartKind, number> = {
   brakeDisc: 4,
   brakeCaliper: 4,
   windowPillar: 6,
+  sideMirror: 2,
+  doorHandle: 4,
+  grille: 1,
+  exhaust: 2,
   headlight: 2,
   taillight: 2,
   lightbar: 1,
@@ -142,6 +155,16 @@ function buildLayout(a: VehicleArchetype): CarLayout {
     parts.push(part('windowPillar', side < 0 ? 2 : 3, 'dark', x, pillarY, d.cabinOffset, 0.105, pillarLength, 0.10));
     parts.push(part('windowPillar', side < 0 ? 4 : 5, 'dark', x, pillarY, rearCabin + 0.08, 0.085, pillarLength, 0.085, 0.16));
   }
+
+  // Exterior trim: mirrors, four flush handles, front grille and paired exhaust tips.
+  for (const side of [-1, 1]) {
+    parts.push(part('sideMirror', side < 0 ? 0 : 1, 'dark', side * (d.width / 2 + 0.09), d.bodyTop + 0.2, frontCabin - 0.12, 0.24, 0.15, 0.22));
+    for (const [door, z] of [frontCabin - d.cabinLength * 0.28, rearCabin + d.cabinLength * 0.28].entries()) {
+      parts.push(part('doorHandle', (side < 0 ? 0 : 2) + door, 'hub', side * (d.width / 2 + 0.015), d.bodyTop * 0.62, z, 0.24, 0.065, 0.055));
+    }
+  }
+  parts.push(part('grille', 0, 'dark', 0, d.clearance + 0.58, halfL + 0.015, d.width * 0.34, 0.28, 0.045));
+  for (const side of [-1, 1]) parts.push(part('exhaust', side < 0 ? 0 : 1, 'dark', side * 0.42, d.clearance + 0.12, -halfL - 0.055, 0.13, 0.13, 0.22));
 
   const bumperY = d.clearance + 0.18;
   parts.push(part('bumper', 0, 'dark', 0, bumperY, halfL - 0.1, d.width * 0.98, 0.24, 0.26));
@@ -289,10 +312,15 @@ export function carPartGeometries(id: VehicleArchetypeId): Record<CarPartKind, B
   brakeDisc.rotateZ(Math.PI / 2);
   const brakeCaliper = new SphereGeometry(0.5, 16, 12);
   const windowPillar = new CylinderGeometry(0.5, 0.5, 1, 8, 1);
+  const sideMirror = new SphereGeometry(0.5, 16, 12);
+  const doorHandle = new BoxGeometry(1, 1, 1);
+  const grille = new BoxGeometry(1, 1, 1);
+  const exhaust = new CylinderGeometry(0.5, 0.5, 1, 12, 1);
+  exhaust.rotateX(Math.PI / 2);
   const detail = new SphereGeometry(0.5, 24, 16);
   const result: Record<CarPartKind, BufferGeometry> = {
     body: shell, roof: detail, glass: canopy, hood: detail, trunk: detail,
-    bumper: detail, wheel, rim, hub, spokes, brakeDisc, brakeCaliper, windowPillar, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
+    bumper: detail, wheel, rim, hub, spokes, brakeDisc, brakeCaliper, windowPillar, sideMirror, doorHandle, grille, exhaust, headlight: detail, taillight: detail, lightbar: detail, taxiSign: detail,
   };
   geometryCache.set(id, result);
   return result;
@@ -335,7 +363,12 @@ export function materialForPart(kind: CarPartKind, m: CarMaterials): Material {
       return m.rim;
     case 'brakeCaliper':
     case 'windowPillar':
+    case 'sideMirror':
+    case 'grille':
+    case 'exhaust':
       return m.dark;
+    case 'doorHandle':
+      return m.hub;
     case 'hub':
       return m.hub;
     case 'headlight':
