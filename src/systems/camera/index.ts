@@ -27,6 +27,7 @@ export class CameraSystem implements GameSystem {
   readonly lookAt = new Vector3();
   fov = C.thirdPerson.fov;
   private currentDistance = C.thirdPerson.distance;
+  private mapHeight = C.map.height;
   private shakeStrength = 0;
   private shakeTime = 0;
   private shakeDuration = 0;
@@ -85,6 +86,11 @@ export class CameraSystem implements GameSystem {
   /** Returns to the mode that was active before the last cinematic/map switch. */
   restoreMode(): void {
     this.mode = this.prevMode;
+  }
+
+  /** Adjust map-camera altitude for full-city and district overview captures. */
+  setMapHeight(height: number): void {
+    this.mapHeight = MathUtils.clamp(height, 80, 5000);
   }
 
   /** Set the orbit angles directly (autotests, cutscene hand-off). */
@@ -254,7 +260,7 @@ export class CameraSystem implements GameSystem {
     const t = this.target;
     const x = t ? t.position.x : 0;
     const z = t ? t.position.z : 0;
-    this.desiredPos.set(x, C.map.height, z + 0.01);
+    this.desiredPos.set(x, this.mapHeight, z + 0.01);
     this.desiredLook.set(x, 0, z);
   }
 
