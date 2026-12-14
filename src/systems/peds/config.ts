@@ -119,7 +119,11 @@ export const PedConfig = {
     accuracy: 0.55,
   },
   gang: {
-    pistolChance: 0.5,
+    pistolChance: 0.58,
+    aggressionRadius: 18,
+    aggressionChance: 0.42,
+    aggressionCheckMin: 1.5,
+    aggressionCheckMax: 3.0,
     dropChance: 0.4,
     dropMin: 20,
     dropMax: 80,
