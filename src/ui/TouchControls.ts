@@ -10,9 +10,9 @@ type TouchAction = {
 
 const MENU_SELECTOR = [
   '.title:not([hidden])',
-  '.pause:not([hidden])',
+  '.pause-menu:not([hidden])',
+  '.full-map:not([hidden])',
   '.phone:not([hidden])',
-  '.fullmap:not([hidden])',
   '.dialogue:not([hidden])',
 ].join(',');
 
@@ -104,15 +104,21 @@ export class TouchControls {
       if (!this.root.isConnected) document.body.append(this.root);
       this.syncVisibility();
     });
-    this.observer.observe(document.body, { childList: true });
-    const ui = document.getElementById('ui');
-    if (ui) this.observer.observe(ui, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+    // Observe the whole UI document: #ui itself can be rebuilt by screen transitions.
+    // The menu-open class is the UI system's authoritative modal state.
+    this.observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'class', 'style'],
+    });
     window.addEventListener('resize', this.syncVisibility);
   }
 
   private readonly syncVisibility = (): void => {
     if (this.root.hidden) return;
-    this.root.classList.toggle('mobile-controls-in-menu', Boolean(document.querySelector(MENU_SELECTOR)));
+    const uiMenuOpen = document.getElementById('ui')?.classList.contains('menu-open') ?? false;
+    this.root.classList.toggle('mobile-controls-in-menu', uiMenuOpen || Boolean(document.querySelector(MENU_SELECTOR)));
   };
 
   private bindStick(): void {
