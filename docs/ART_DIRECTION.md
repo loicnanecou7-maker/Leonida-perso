@@ -2,7 +2,7 @@
 
 ## Règle non négociable
 
-LEONIDA n'utilise pas de direction voxel, Minecraft, blocs cubiques ou arbres-boules comme rendu final. Les volumes cubiques restent autorisés uniquement pour les collisions invisibles, les chaussées simples et les volumes techniques. Les bâtiments et la végétation visibles doivent être des modèles 3D détaillés avec matériaux PBR.
+LEONIDA n'utilise pas de direction voxel, Minecraft, blocs cubiques ou arbres-boules comme rendu final. Les volumes cubiques restent autorisés uniquement pour les collisions invisibles, les chaussées simples et les volumes techniques. Les bâtiments et la végétation visibles doivent être des modèles 3D détaillés avec matériaux PBR. Le profil de rendu cible Vulkan Forward+ avec éclairage moyen, ombres et occlusion ambiante ; il sera ajusté après mesure sur téléphone.
 
 ## Ambiance visée
 
@@ -21,7 +21,7 @@ Le script `tools/apply-visual-overhaul.sh` remplace les arbres sphériques et le
 
 ## Systèmes conservés
 
-Les scripts de circulation, conduite, entrée/sortie de véhicules, piétons, police, armes, magasins, missions, avion, sauvegarde et commandes tactiles restent la base fonctionnelle. Le rendu d'un véhicule est séparé de son contrôleur physique : l'amélioration de son modèle ne doit pas casser la conduite.
+Les scripts de circulation, conduite, entrée/sortie de véhicules, piétons, police, armes, magasins, missions, avion, sauvegarde et commandes tactiles restent la base fonctionnelle. Le rendu d'un véhicule est séparé de son contrôleur physique : l'amélioration de son modèle ne doit pas casser la conduite. Les civils sont basculés vers les personnages humains réalistes déjà présents dans le pack source, avec conservation du modèle de piéton de secours si l'animation du modèle réaliste est absente.
 
 ## Ordre de travail
 
