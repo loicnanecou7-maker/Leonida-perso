@@ -17,6 +17,9 @@ describe('makePalmFrondGeometry', () => {
       expect(Number.isFinite(normal.getX(i))).toBe(true);
       expect(Number.isFinite(normal.getY(i))).toBe(true);
       expect(Number.isFinite(normal.getZ(i))).toBe(true);
+      const normalLength = Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i));
+      expect(normalLength).toBeGreaterThan(0.9);
+      expect(normalLength).toBeLessThan(1.1);
     }
     expect(geometry.boundingSphere?.radius).toBeGreaterThan(0);
     geometry.dispose();
