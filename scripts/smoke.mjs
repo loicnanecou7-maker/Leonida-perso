@@ -119,7 +119,8 @@ async function main() {
   line(`[smoke] WebGL renderer: ${gl.renderer}`);
   line(`[smoke] url: ${url}`);
 
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const mobile = args.mobile === 'true';
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
   const page = await context.newPage();
   page.on('console', (msg) => {
     const text = msg.text();
@@ -139,6 +140,35 @@ async function main() {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 90000 });
     line('[smoke] game ready');
+    if (mobile) {
+      await page.waitForSelector('.mobile-controls', { state: 'attached', timeout: 10000 });
+      const titleVisible = await page.locator('.title-logo').isVisible();
+      if (!titleVisible) throw new Error('Mobile smoke: title screen is not visible');
+      const controls = page.locator('.mobile-controls');
+      const initiallyHidden = await controls.evaluate((el) => el.hidden);
+      if (initiallyHidden) throw new Error('Mobile smoke: touch controls are hidden on a touch device');
+      await page.locator('.title-buttons button').first().click();
+      await page.waitForFunction(() => {
+        const el = document.querySelector('.mobile-controls');
+        return Boolean(el && !el.classList.contains('mobile-controls-in-menu'));
+      }, null, { timeout: 10000 });
+      const buttonCount = await controls.locator('button').count();
+      if (buttonCount < 9) throw new Error(`Mobile smoke: expected 9 touch buttons, found ${buttonCount}`);
+      const stick = page.locator('.mobile-stick');
+      const rect = await stick.boundingBox();
+      if (!rect) throw new Error('Mobile smoke: virtual joystick has no visible bounds');
+      await page.mouse.move(rect.x + rect.width * 0.8, rect.y + rect.height * 0.5);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      const axis = await page.evaluate(() => {
+        const out = { x: 0, y: 0 };
+        window.__game.input.moveAxis(out);
+        return out;
+      });
+      await page.mouse.up();
+      if (axis.x < 0.4) throw new Error(`Mobile smoke: joystick did not move the player (x=${axis.x})`);
+      line(`[smoke] mobile controls visible: ${buttonCount} buttons; joystick axis x=${axis.x}`);
+    }
     const deadline = Date.now() + seconds * 1000;
     // Autotests may take longer than --seconds; keep waiting while one is pending.
     while (Date.now() < deadline || (await page.evaluate(() => window.__game?.debug?.autotestResult === 'pending'))) {
@@ -149,8 +179,11 @@ async function main() {
         break;
       }
     }
-    const perf = await page.evaluate(() => JSON.stringify(window.__game.perf.toJSON()));
-    line(`[smoke] perf ${perf}`);
+    const perf = await page.evaluate(() => window.__game.perf.toJSON());
+    line(`[smoke] perf ${JSON.stringify(perf)}`);
+    if (args.expectRender === 'true' && (!(perf.drawCalls > 0) || !(perf.triangles > 0))) {
+      throw new Error(`Expected visible 3D rendering, got ${perf.drawCalls} draw calls and ${perf.triangles} triangles`);
+    }
     const systems = await page.evaluate(() => JSON.stringify(window.__game.debug.run('core.systems')));
     line(`[smoke] systems ${systems}`);
     if (args.dump) {
