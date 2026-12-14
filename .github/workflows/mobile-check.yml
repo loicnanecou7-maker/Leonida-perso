@@ -7,6 +7,7 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'scripts/smoke.mjs'
+      - 'scripts/optimize-sports-car.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.*'
@@ -52,6 +53,9 @@ jobs:
           - Authored in meters; vehicle front aligned to +X.
           - Before runtime use, normalize its axis and bounds to LEONIDA's +Z-forward vehicle coordinate system and verify its animations and wheel nodes.
           EOF
+      - name: Build mobile-optimized sports car GLB once
+        if: hashFiles('tools/import-spectral-gt.trigger') != '' && hashFiles('public/assets/vehicles/spectral-gt-rs-mobile.glb') == ''
+        run: node scripts/optimize-sports-car.mjs
       - run: npm test
       - run: npm run build
       - name: Install Chromium for real browser smoke test
@@ -59,7 +63,7 @@ jobs:
       - name: Launch game and verify mobile controls in Chromium
         run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
       - name: Verify the detailed player sports car in Chromium
-        run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=844 --height=390 --mobile=true --skipMenu=true --expectRender=true --actions=vehicles.spawnSportsDemo
+        run: npm run smoke -- --name=sports-car-runtime --seconds=8 --width=844 --height=390 --mobile=true --skipMenu=true --expectRender=true --actions=vehicles.spawnSportsDemo --screenshot=false
       - name: Commit imported CC0 model after all checks pass
         if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
         run: |
