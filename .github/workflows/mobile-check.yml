@@ -57,7 +57,7 @@ jobs:
       - name: Install Chromium for real browser smoke test
         run: npx playwright install --with-deps chromium
       - name: Launch game and verify runtime in Chromium
-        run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true
+        run: npm run smoke -- --name=mobile-runtime --seconds=12 --width=844 --height=390 --mobile=true --expectRender=true --actions=vehicles.spawnSportsDemo
       - name: Commit imported CC0 model after all checks pass
         if: hashFiles('public/assets/vehicles/spectral-gt-rs.glb') != ''
         run: |
